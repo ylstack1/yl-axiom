@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
@@ -26,14 +26,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.parchment.ai.harness.AxiomCodingStore
 import io.parchment.ai.harness.CodingTaskSummary
 import io.parchment.ai.model.ChatSession
 import io.parchment.ai.model.ProviderProfile
+import io.parchment.ai.network.AiProviderEngine
+import io.parchment.ai.network.StreamUpdate
+import io.parchment.ai.platform.PlatformStorage
 import io.parchment.ai.strings.Strings
 import java.io.File
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.withContext
 
 /**
  * Axiom Coding workspace.
@@ -48,8 +54,8 @@ import kotlinx.coroutines.launch
 internal fun AxiomCodingScreen(
     tasks: List<CodingTaskSummary>,
     storageAvailable: Boolean,
-    profile: ProviderProfile?,
-    session: ChatSession?,
+    profile: ProviderProfile,
+    session: ChatSession,
     storageDir: File,
     onNewTask: () -> Unit,
     onOpenTask: (String) -> Unit,
@@ -229,8 +235,8 @@ private fun AxiomTaskRow(
 private fun AxiomCodingView(
     task: CodingTaskSummary,
     storageAvailable: Boolean,
-    profile: ProviderProfile?,
-    session: ChatSession?,
+    profile: ProviderProfile,
+    session: ChatSession,
     storageDir: File,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
@@ -273,8 +279,8 @@ private fun AxiomCodingView(
                                 storageDir = storageDir,
                                 taskId = task.id,
                                 subtaskId = task.id,
-                                profile = profile!!,
-                                session = session!!,
+                                profile = profile,
+                                session = session,
                                 historyNodes = emptyList(),
                                 prompt = "Implement the coding task titled '${task.title}'. Description: ${task.description.orEmpty()}"
                             )
@@ -283,7 +289,7 @@ private fun AxiomCodingView(
                         running = false
                     }
                 },
-                enabled = !running && storageAvailable && profile != null && session != null
+                enabled = !running && storageAvailable
             )
         }
 
@@ -311,12 +317,12 @@ private fun AxiomCodingView(
         ) {
             BasicText(
                 text = task.stateLabel(),
-                style = p.uiLabelStyle.copy(color = p.mutedInk),
+                style = p.uiCaptionStyle.copy(color = p.mutedInk),
                 maxLines = 1
             )
             BasicText(
                 text = Strings.axiomCodingStepTotal(task.subtaskCount),
-                style = p.uiLabelStyle.copy(color = p.mutedInk),
+                style = p.uiCaptionStyle.copy(color = p.mutedInk),
                 maxLines = 1
             )
         }
