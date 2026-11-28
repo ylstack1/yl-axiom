@@ -354,7 +354,7 @@ private fun AxiomNotice(text: String, modifier: Modifier = Modifier) {
 
 /** Human-readable state label; the raw enum name is never shown. */
 private fun CodingTaskSummary.stateLabel(): String = when (state.uppercase()) {
-    "PLANNING" -> Strings.axiomCodingStatePlanning
+    "PENDING" -> Strings.axiomCodingStatePlanning
     "EXECUTING" -> Strings.axiomCodingStateExecuting
     "REVIEWING" -> Strings.axiomCodingStateReviewing
     "VERIFIED" -> Strings.axiomCodingStateVerified
