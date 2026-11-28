@@ -7,12 +7,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.rememberScrollState
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
@@ -354,7 +354,7 @@ private fun AxiomNotice(text: String, modifier: Modifier = Modifier) {
 
 /** Human-readable state label; the raw enum name is never shown. */
 private fun CodingTaskSummary.stateLabel(): String = when (state.uppercase()) {
-    "PENDING" -> Strings.axiomCodingStatePlanning
+    "PLANNING" -> Strings.axiomCodingStatePlanning
     "EXECUTING" -> Strings.axiomCodingStateExecuting
     "REVIEWING" -> Strings.axiomCodingStateReviewing
     "VERIFIED" -> Strings.axiomCodingStateVerified
