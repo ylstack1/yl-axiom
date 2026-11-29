@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,15 +26,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.parchment.ai.harness.AxiomCodingStore
 import io.parchment.ai.harness.CodingTaskSummary
 import io.parchment.ai.model.ChatSession
 import io.parchment.ai.model.ProviderProfile
+import io.parchment.ai.network.AiProviderEngine
+import io.parchment.ai.network.StreamUpdate
+import io.parchment.ai.platform.PlatformStorage
 import io.parchment.ai.strings.Strings
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
+ * Axiom Coding workspace.
  *
+ * A chat-like coding environment: tasks are listed on the left; opening a task
  * opens a real coding session whose agent output streams in the right pane.
  * Every colour, space, radius, stroke and text style comes from DesignTokens.kt
  * and ParchmentPalette; every control is an existing component. All copy lives
@@ -342,7 +355,7 @@ private fun AxiomNotice(text: String, modifier: Modifier = Modifier) {
 
 /** Human-readable state label; the raw enum name is never shown. */
 private fun CodingTaskSummary.stateLabel(): String = when (state.uppercase()) {
-    "PLANNING" -> Strings.axiomCodingStatePlanning
+    "PENDING" -> Strings.axiomCodingStatePlanning
     "EXECUTING" -> Strings.axiomCodingStateExecuting
     "REVIEWING" -> Strings.axiomCodingStateReviewing
     "VERIFIED" -> Strings.axiomCodingStateVerified
