@@ -705,15 +705,15 @@ fun ParchmentApp(
                                 .then(if (hasModalOverlay) Modifier.clearAndSetSemantics {} else Modifier)
                         ) {
                             // Mode switch: Assistant, Chat and Axiom Coding. Chat stays the default.
-                                            if (!isSettingsOpen) {
-                                                BasicText(
-                                                    text = Strings.axiomCoding,
-                                                    style = p.uiHeaderStyle.copy(fontSize = 18.sp),
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                    modifier = Modifier.weight(1f)
-                                                )
-                                            }
+                            if (!isSettingsOpen) {
+                                BasicText(
+                                    text = Strings.axiomCoding,
+                                    style = p.uiHeaderStyle.copy(fontSize = 18.sp),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
                             // 1. Top bar, hidden while Settings is open so there is only one way back to the chat.
                             if (!isSettingsOpen) {
                                 val bgStreamingCount = activeStreamsBySession.keys.count { it != activeSession.id }
