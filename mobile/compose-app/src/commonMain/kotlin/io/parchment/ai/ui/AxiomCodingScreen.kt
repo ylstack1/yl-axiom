@@ -39,7 +39,6 @@ import io.parchment.ai.strings.Strings
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -355,7 +354,7 @@ private fun AxiomNotice(text: String, modifier: Modifier = Modifier) {
 
 /** Human-readable state label; the raw enum name is never shown. */
 private fun CodingTaskSummary.stateLabel(): String = when (state.uppercase()) {
-    "PENDING" -> Strings.axiomCodingStatePlanning
+    "PLANNING" -> Strings.axiomCodingStatePlanning
     "EXECUTING" -> Strings.axiomCodingStateExecuting
     "REVIEWING" -> Strings.axiomCodingStateReviewing
     "VERIFIED" -> Strings.axiomCodingStateVerified
