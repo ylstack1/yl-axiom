@@ -8,8 +8,8 @@ use std::sync::Arc;
 
 use jni::EnvUnowned;
 use jni::errors::{Error as JniError, ThrowRuntimeExAndDefault};
-use jni::objects::{JByteArray, JClass, JString};
-use jni::sys::{jboolean, jint, jlong};
+use jni::objects::{JClass, JString};
+use jni::sys::{jboolean, jlong};
 
 use crate::ParchmentCore;
 use parchment_coding::{CodingTaskCoordinator, Task};
