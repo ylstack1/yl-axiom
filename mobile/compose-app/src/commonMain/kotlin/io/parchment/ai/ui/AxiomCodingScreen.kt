@@ -26,25 +26,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.parchment.ai.harness.AxiomCodingStore
 import io.parchment.ai.harness.CodingTaskSummary
 import io.parchment.ai.model.ChatSession
 import io.parchment.ai.model.ProviderProfile
-import io.parchment.ai.network.AiProviderEngine
-import io.parchment.ai.network.StreamUpdate
-import io.parchment.ai.platform.PlatformStorage
 import io.parchment.ai.strings.Strings
-import java.io.File
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.withContext
 
 /**
- * Axiom Coding workspace.
  *
- * A chat-like coding environment: tasks are listed on the left; opening a task
  * opens a real coding session whose agent output streams in the right pane.
  * Every colour, space, radius, stroke and text style comes from DesignTokens.kt
  * and ParchmentPalette; every control is an existing component. All copy lives
