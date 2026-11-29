@@ -1,34 +1,34 @@
-## YL Axiom - Session Status (2026-11-29)
+# YL Axiom - Session Status (2026-11-30)
 
 ### Current State: feat/axiom-coding-engine
 
 **Repository state:**
 - Branch: `feat/axiom-coding-engine` (pushed to origin)
-- Last commit: b968bc4 - "fix: import order in AxiomCodingScreen.kt"
-- All changes committed and pushed
+- Last commit: 1c49e20 - "fix: import order in AxiomCodingScreen.kt; add harness dir"
+- Working tree: clean, up to date with origin/feat/axiom-coding-engine
 
-**Current CI status:**
-- Last CI run (46184211430): FAILED - `ktlintCheck` import order error in `AxiomCodingScreen.kt`
-- Issue: `foundation.rememberScrollState` must come BEFORE `layout.height*` (alphabetically `foundation` < `layout`)
-- Fix applied in commit b968bc4, but CI not yet re-run with fix
+**CI status:**
+- ktlintCheck import order errors were in `AxiomCodingScreen.kt`:
+  - Missing import: `androidx.compose.foundation.rememberScrollState` (used on lines 71, 113)
+  - Missing import: `androidx.compose.foundation.text.BasicText` (used 9 times)
+  - Missing import: `androidx.compose.foundation.layout.height` (used line 99)
+  - Missing import: `androidx.compose.foundation.layout.heightIn` (used line 322)
+  - Missing import: `androidx.compose.foundation.layout.padding` (used lines 74, 116, 282, 323)
+- All missing imports added in commit 1c49e20, in correct alphabetical order
+- CI not yet re-run with these fixes
 
-**Current code state:**
-- `AxiomCodingScreen.kt` rewritten as chat-like coding UI (task list left + streaming output right)
-- `AxiomCodingView` calls `AxiomCodingStore.runAgentTurn()` via JNI
-- `AxiomCodingStore.runAgentTurn` (commonMain) calls `PlatformStorage.runCodingTask` (androidMain)
-- `PlatformStorage.android.kt` calls `ParchmentNativeCore.runTurn()`
-- `ParchmentNativeCore.kt` has `nativeRunTurn` external
-- `jni_android.rs` has `nativeRunTurn` JNI method calling `CodingTaskCoordinator::run_turn`
-- `CachingTaskCoordinator.run_turn()` takes `task_id`, `subtaskId`, `content` (from model), `tool_calls_executed`
-- `ParchmentApp.kt` calls `AxiomCodingStore.runAgentTurn()` when task opened
-- All CI gates (cargo check/clippy/tests, ktlint, ktlint-dsl) were green in last successful run
+**Call chain:**
+- `AxiomCodingView` → `AxiomCodingStore.runAgentTurn()` → `PlatformStorage.runTurn()` → `ParchmentNativeCore.runTurn()` → JNI `nativeRunTurn` → `CodingTaskCoordinator.run_turn()`
+- `AxiomCodingStore.runTurn(storageDir, taskId, subtaskId, content, toolCallsExecuted)` delegates to `PlatformStorage.runTurn`
 
-**Next steps needed:**
-1. Fix import order: `foundation.rememberScrollState` must come BEFORE `layout.height*` alphabetically
-2. Re-run CI until green
-3. Continue Phase B-E: VerificationEngine, RecoveryEngine, hooks, UI polish
+**Local verification limitations:**
+- Gradle wrapper works (GRADLE_USER_HOME=.gradle-home, java.io.tmpdir must be set to a valid dir)
+- ktlint Gradle plugin worker daemon cannot start in this environment (native services fail)
+- Debug APK build blocked: needs Android SDK platform 37 and build-tools 36 licenses/components
+- Java 21, D8, aapt2, apksigner available locally
 
 **Key learnings:**
-- `unused-import` CI gate is strict - unused imports fail CI
-- `unused-variable` for `unused mut` also fails CI
-- All import lines must be alphabetically sorted
+- unused-import CI gate is strict - unused imports fail CI
+- unused-variable for unused mut also fails CI
+- All import lines must be alphabetically sorted (uppercase before lowercase within same prefix)
+- Missing extension function imports cause compile errors (rememberScrollState, BasicText, height, heightIn, padding)
