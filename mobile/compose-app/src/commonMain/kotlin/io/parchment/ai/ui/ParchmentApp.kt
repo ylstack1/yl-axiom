@@ -1405,18 +1405,18 @@ fun ParchmentApp(
                                                                                     PlatformStorage
                                                                                         .getAppStorageDirectoryPath()
                                                                                 ),
-                                                                                    title = title,
-                                                                                    description = "",
-                                                                                    workspacePath = "",
-                                                                                    ownerSessionId = activeSession.id
-                                                                                )
-                                                                            }.getOrNull()
-                                                                        }
-                                                                        showAxiomNewTask = false
-                                                                        axiomNewTaskTitle = ""
-                                                                        if (created != null) axiomRefreshTick++
+                                                                                title = title,
+                                                                                description = "",
+                                                                                workspacePath = "",
+                                                                                ownerSessionId = activeSession.id
+                                                                            )
+                                                                        }.getOrNull()
                                                                     }
+                                                                    showAxiomNewTask = false
+                                                                    axiomNewTaskTitle = ""
+                                                                    if (created != null) axiomRefreshTick++
                                                                 }
+                                                            }
                                                         },
                                                         onDismiss = stableAction {
                                                             showAxiomNewTask = false
