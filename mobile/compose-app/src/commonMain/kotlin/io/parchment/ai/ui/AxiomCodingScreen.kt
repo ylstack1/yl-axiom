@@ -15,9 +15,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -141,7 +144,7 @@ internal fun AxiomCodingScreen(
                             profile = profile,
                             session = session,
                             storageDir = storageDir,
-                            onDelete = { onDeleteTask(selectedTaskId!!) }
+                            onDelete = { onDeleteTask(selectedTaskId.value!!) }
                         )
                     }
                 }
@@ -256,7 +259,7 @@ private fun AxiomCodingView(
                 compact = true,
                 style = SepiaButtonStyle.OUTLINE,
                 onClick = onDelete,
-                enabled = !running
+                enabled = !running.value
             )
             SepiaButton(
                 text = Strings.axiomCodingRun,
@@ -280,7 +283,7 @@ private fun AxiomCodingView(
                         running = false
                     }
                 },
-                enabled = !running && storageAvailable
+                enabled = !running.value && storageAvailable
             )
         }
 
@@ -308,12 +311,12 @@ private fun AxiomCodingView(
         ) {
             BasicText(
                 text = task.stateLabel(),
-                style = p.uiCaptionStyle.copy(color = p.mutedInk),
+                style = p.uiLabelStyle.copy(color = p.mutedInk),
                 maxLines = 1
             )
             BasicText(
                 text = Strings.axiomCodingStepTotal(task.subtaskCount),
-                style = p.uiCaptionStyle.copy(color = p.mutedInk),
+                style = p.uiLabelStyle.copy(color = p.mutedInk),
                 maxLines = 1
             )
         }
