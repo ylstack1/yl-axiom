@@ -82,7 +82,6 @@ internal fun AxiomCodingScreen(
             // Left column: task list.
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
                     .weight(0.42f)
                     .verticalScroll(rememberScrollState())
                     .padding(
@@ -124,7 +123,6 @@ internal fun AxiomCodingScreen(
             // Right column: coding view (streaming output + task detail).
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
                     .weight(0.58f)
                     .verticalScroll(rememberScrollState())
                     .padding(
@@ -134,7 +132,9 @@ internal fun AxiomCodingScreen(
                 verticalArrangement = Arrangement.spacedBy(Space.s12)
             ) {
                 if (selectedTaskId == null) {
-                    AxiomCodingEmpty()
+                    AxiomCodingEmpty(
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 } else {
                     val selected = tasks.firstOrNull { it.id == selectedTaskId }
                     if (selected != null) {
@@ -145,6 +145,11 @@ internal fun AxiomCodingScreen(
                             session = session,
                             storageDir = storageDir,
                             onDelete = { selectedTaskId?.let { onDeleteTask(it) } }
+                        )
+                    } else {
+                        // Selected task no longer exists — show empty state instead of blank.
+                        AxiomCodingEmpty(
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
