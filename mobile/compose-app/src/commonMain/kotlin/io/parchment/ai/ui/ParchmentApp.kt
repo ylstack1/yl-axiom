@@ -50,6 +50,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.parchment.ai.ParchmentBuildConfig
@@ -1312,14 +1313,17 @@ fun ParchmentApp(
                                                     onClose = { isSettingsOpen = false }
                                                 )
                                             } else if (appMode == AppMode.CODING) {
-                                                AxiomCodingScreen(
-                                                    tasks = axiomTasks,
-                                                    storageAvailable = axiomStorageReady,
-                                                    profile = appState.profiles.firstOrNull(),
-                                                    session = appState.sessions.firstOrNull(),
-                                                    storageDir = java.io.File(
-                                                        PlatformStorage.getAppStorageDirectoryPath()
-                                                    ),
+                                                val profile = appState.profiles.firstOrNull()
+                                                val session = appState.sessions.firstOrNull()
+                                                if (profile != null && session != null) {
+                                                    AxiomCodingScreen(
+                                                        tasks = axiomTasks,
+                                                        storageAvailable = axiomStorageReady,
+                                                        profile = profile,
+                                                        session = session,
+                                                        storageDir = java.io.File(
+                                                            PlatformStorage.getAppStorageDirectoryPath()
+                                                        ),
                                                     onNewTask = stableAction {
                                                         axiomNewTaskTitle = ""
                                                         showAxiomNewTask = true
@@ -1385,6 +1389,7 @@ fun ParchmentApp(
                                                         }
                                                     }
                                                 )
+                                                }
                                                 if (showAxiomNewTask) {
                                                     AxiomNewTaskDialog(
                                                         title = axiomNewTaskTitle,

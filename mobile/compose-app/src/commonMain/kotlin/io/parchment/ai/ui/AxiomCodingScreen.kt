@@ -144,7 +144,7 @@ internal fun AxiomCodingScreen(
                             profile = profile,
                             session = session,
                             storageDir = storageDir,
-                            onDelete = { onDeleteTask(selectedTaskId.value!!) }
+                            onDelete = { selectedTaskId?.let { onDeleteTask(it) } }
                         )
                     }
                 }
@@ -259,7 +259,7 @@ private fun AxiomCodingView(
                 compact = true,
                 style = SepiaButtonStyle.OUTLINE,
                 onClick = onDelete,
-                enabled = !running.value
+                enabled = !running
             )
             SepiaButton(
                 text = Strings.axiomCodingRun,
@@ -283,7 +283,7 @@ private fun AxiomCodingView(
                         running = false
                     }
                 },
-                enabled = !running.value && storageAvailable
+                enabled = !running && storageAvailable
             )
         }
 
