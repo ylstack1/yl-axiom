@@ -48,8 +48,8 @@ import java.io.File
 internal fun AxiomCodingScreen(
     tasks: List<CodingTaskSummary>,
     storageAvailable: Boolean,
-    profile: ProviderProfile,
-    session: ChatSession,
+    profile: ProviderProfile?,
+    session: ChatSession?,
     storageDir: File,
     onNewTask: () -> Unit,
     onOpenTask: (String) -> Unit,
@@ -229,8 +229,8 @@ private fun AxiomTaskRow(
 private fun AxiomCodingView(
     task: CodingTaskSummary,
     storageAvailable: Boolean,
-    profile: ProviderProfile,
-    session: ChatSession,
+    profile: ProviderProfile?,
+    session: ChatSession?,
     storageDir: File,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
@@ -266,6 +266,7 @@ private fun AxiomCodingView(
                 compact = true,
                 style = SepiaButtonStyle.PRIMARY,
                 onClick = {
+                    if (profile == null || session == null) return@SepiaButton
                     running = true
                     appProcessScope.launch {
                         val result = runCatching {
@@ -283,7 +284,7 @@ private fun AxiomCodingView(
                         running = false
                     }
                 },
-                enabled = !running && storageAvailable
+                enabled = profile != null && session != null && !running && storageAvailable
             )
         }
 

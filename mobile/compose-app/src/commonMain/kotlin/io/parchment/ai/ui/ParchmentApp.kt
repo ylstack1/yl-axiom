@@ -1315,8 +1315,7 @@ fun ParchmentApp(
                                             } else if (appMode == AppMode.CODING) {
                                                 val profile = appState.profiles.firstOrNull()
                                                 val session = appState.sessions.firstOrNull()
-                                                if (profile != null && session != null) {
-                                                    AxiomCodingScreen(
+                                                AxiomCodingScreen(
                                                         tasks = axiomTasks,
                                                         storageAvailable = axiomStorageReady,
                                                         profile = profile,
@@ -1389,7 +1388,6 @@ fun ParchmentApp(
                                                             }
                                                         }
                                                     )
-                                                }
                                                 if (showAxiomNewTask) {
                                                     AxiomNewTaskDialog(
                                                         title = axiomNewTaskTitle,
