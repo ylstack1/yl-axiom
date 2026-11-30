@@ -1324,11 +1324,11 @@ fun ParchmentApp(
                                                         storageDir = java.io.File(
                                                             PlatformStorage.getAppStorageDirectoryPath()
                                                         ),
-                                                    onNewTask = stableAction {
-                                                        axiomNewTaskTitle = ""
-                                                        showAxiomNewTask = true
-                                                    },
-                                                    onOpenTask = stableCallback { taskId ->
+                                                        onNewTask = stableAction {
+                                                            axiomNewTaskTitle = ""
+                                                            showAxiomNewTask = true
+                                                        },
+                                                        onOpenTask = stableCallback { taskId ->
                                                         axiomSelectedTaskId = taskId
                                                         appProcessScope.launch {
                                                             val moved = withContext(Dispatchers.IO) {
@@ -1370,7 +1370,7 @@ fun ParchmentApp(
                                                             }
                                                         }
                                                     },
-                                                    onDeleteTask = stableCallback { taskId ->
+                                                        onDeleteTask = stableCallback { taskId ->
                                                         appProcessScope.launch {
                                                             val removed = withContext(Dispatchers.IO) {
                                                                 runCatching {
