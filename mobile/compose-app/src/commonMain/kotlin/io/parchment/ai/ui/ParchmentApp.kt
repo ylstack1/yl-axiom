@@ -1316,18 +1316,18 @@ fun ParchmentApp(
                                                 val profile = appState.profiles.firstOrNull()
                                                 val session = appState.sessions.firstOrNull()
                                                 AxiomCodingScreen(
-                                                        tasks = axiomTasks,
-                                                        storageAvailable = axiomStorageReady,
-                                                        profile = profile,
-                                                        session = session,
-                                                        storageDir = java.io.File(
-                                                            PlatformStorage.getAppStorageDirectoryPath()
-                                                        ),
-                                                        onNewTask = stableAction {
-                                                            axiomNewTaskTitle = ""
-                                                            showAxiomNewTask = true
-                                                        },
-                                                        onOpenTask = stableCallback { taskId ->
+                                                    tasks = axiomTasks,
+                                                    storageAvailable = axiomStorageReady,
+                                                    profile = profile,
+                                                    session = session,
+                                                    storageDir = java.io.File(
+                                                        PlatformStorage.getAppStorageDirectoryPath()
+                                                    ),
+                                                    onNewTask = stableAction {
+                                                        axiomNewTaskTitle = ""
+                                                        showAxiomNewTask = true
+                                                    },
+                                                    onOpenTask = stableCallback { taskId ->
                                                             axiomSelectedTaskId = taskId
                                                             appProcessScope.launch {
                                                                 val moved = withContext(Dispatchers.IO) {
