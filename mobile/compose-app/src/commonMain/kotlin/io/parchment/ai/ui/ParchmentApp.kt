@@ -1325,8 +1325,8 @@ fun ParchmentApp(
                                                             PlatformStorage.getAppStorageDirectoryPath()
                                                         ),
                                                         onNewTask = stableAction {
-                                                                axiomNewTaskTitle = ""
-                                                                showAxiomNewTask = true
+                                                            axiomNewTaskTitle = ""
+                                                            showAxiomNewTask = true
                                                         },
                                                         onOpenTask = stableCallback { taskId ->
                                                             axiomSelectedTaskId = taskId
@@ -1369,7 +1369,7 @@ fun ParchmentApp(
                                                                     }
                                                                 }
                                                             }
-                                                    },
+                                                        },
                                                         onDeleteTask = stableCallback { taskId ->
                                                             appProcessScope.launch {
                                                                 val removed = withContext(Dispatchers.IO) {
@@ -1389,22 +1389,22 @@ fun ParchmentApp(
                                                             }
                                                         }
                                                     )
-                                                    }
-                                                    if (showAxiomNewTask) {
-                                                        AxiomNewTaskDialog(
-                                                            title = axiomNewTaskTitle,
-                                                            onTitleChange = stableCallback { axiomNewTaskTitle = it },
-                                                            onCreate = stableAction {
-                                                                val title = axiomNewTaskTitle.trim()
-                                                                if (title.isNotEmpty()) {
-                                                                    appProcessScope.launch {
-                                                                        val created = withContext(Dispatchers.IO) {
-                                                                            runCatching {
-                                                                                AxiomCodingStore.createTask(
-                                                                                    java.io.File(
-                                                                                        PlatformStorage
-                                                                                            .getAppStorageDirectoryPath()
-                                                                                    ),
+                                                }
+                                                if (showAxiomNewTask) {
+                                                    AxiomNewTaskDialog(
+                                                        title = axiomNewTaskTitle,
+                                                        onTitleChange = stableCallback { axiomNewTaskTitle = it },
+                                                        onCreate = stableAction {
+                                                            val title = axiomNewTaskTitle.trim()
+                                                            if (title.isNotEmpty()) {
+                                                                appProcessScope.launch {
+                                                                    val created = withContext(Dispatchers.IO) {
+                                                                        runCatching {
+                                                                            AxiomCodingStore.createTask(
+                                                                                java.io.File(
+                                                                                    PlatformStorage
+                                                                                        .getAppStorageDirectoryPath()
+                                                                                ),
                                                                                     title = title,
                                                                                     description = "",
                                                                                     workspacePath = "",
