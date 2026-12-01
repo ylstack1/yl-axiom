@@ -1081,13 +1081,4 @@ internal object Strings {
     val axiomCodingTaskTitle = "Task title"
     val axiomCodingTaskGoal = "What should the agent do?"
     val axiomCodingCreate = "Create"
-    val axiomCodingStatePending = "Waiting"
-    val axiomCodingStatePlanning = "Planning"
-    val axiomCodingStateExecuting = "Working"
-    val axiomCodingStateReviewing = "Reviewing"
-    val axiomCodingStateVerified = "Verified"
-    val axiomCodingStateCompleted = "Done"
-    val axiomCodingStateFailed = "Failed"
-    val axiomCodingStateBlocked = "Blocked"
-    val axiomCodingStatePaused = "Paused"
 }

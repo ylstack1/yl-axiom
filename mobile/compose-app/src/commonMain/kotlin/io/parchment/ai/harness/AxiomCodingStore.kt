@@ -37,16 +37,6 @@ object AxiomCodingStore {
         prettyPrint = false
     }
 
-    /** Newest-first task summaries for the sidebar/list. */
-    fun listTasks(storageDir: File): List<CodingTaskSummary> {
-        val ids = PlatformStorage.listCodingTaskIds(storageDir)
-        if (ids.isEmpty()) return emptyList()
-        return ids.mapNotNull { id ->
-            val raw = PlatformStorage.loadCodingTaskJson(storageDir, id) ?: return@mapNotNull null
-            runCatching { json.decodeFromString<CodingTaskSummary>(raw) }.getOrNull()
-        }
-    }
-
     /**
      * Creates a task with a generated id and returns its summary, or null when
      * the native store rejected the write.

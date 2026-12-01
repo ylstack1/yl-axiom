@@ -5,7 +5,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import io.parchment.ai.harness.CodingTaskSummary
 import io.parchment.ai.strings.Strings
 
 /**
@@ -48,17 +47,4 @@ internal fun AxiomNewTaskDialog(
             )
         }
     }
-}
-
-/** Human-readable state label; the raw enum name is never shown. */
-internal fun CodingTaskSummary.stateLabel(): String = when (state.uppercase()) {
-    "PLANNING" -> Strings.axiomCodingStatePlanning
-    "EXECUTING" -> Strings.axiomCodingStateExecuting
-    "REVIEWING" -> Strings.axiomCodingStateReviewing
-    "VERIFIED" -> Strings.axiomCodingStateVerified
-    "COMPLETED" -> Strings.axiomCodingStateCompleted
-    "FAILED" -> Strings.axiomCodingStateFailed
-    "BLOCKED" -> Strings.axiomCodingStateBlocked
-    "PAUSED" -> Strings.axiomCodingStatePaused
-    else -> Strings.axiomCodingStatePending
 }

@@ -33,7 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.parchment.ai.harness.CodingTaskSummary
+import io.parchment.ai.harness.WorkspaceSummary
 import io.parchment.ai.model.AppStateSnapshot
 import io.parchment.ai.model.AssistantAgent
 import io.parchment.ai.model.ChatSession
@@ -62,7 +62,7 @@ internal fun ParchmentSidebar(
     onDeleteSession: (String) -> Unit,
     onDeleteAllTopicsForAssistant: () -> Unit,
     onOpenSettings: () -> Unit,
-    codingTasks: List<CodingTaskSummary> = emptyList()
+    workspaces: List<WorkspaceSummary> = emptyList()
 ) {
     val p = LocalParchmentPalette.current
     var searchQuery by remember { mutableStateOf("") }
@@ -153,7 +153,7 @@ internal fun ParchmentSidebar(
         }
 
         if (selectedTab == SidebarTab.CODING) {
-            if (codingTasks.isEmpty()) {
+            if (workspaces.isEmpty()) {
                 BasicText(
                     text = Strings.axiomCodingEmptyTitle,
                     style = p.uiLabelStyle.copy(fontWeight = FontWeight.Medium),
@@ -169,7 +169,7 @@ internal fun ParchmentSidebar(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(Space.s8)
                 ) {
-                    itemsIndexed(codingTasks, key = { _, t -> t.id }, contentType = { _, _ -> "coding-task" }) { _, task ->
+                    itemsIndexed(workspaces, key = { _, ws -> ws.id }, contentType = { _, _ -> "workspace" }) { _, ws ->
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -182,22 +182,30 @@ internal fun ParchmentSidebar(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 BasicText(
-                                    text = task.title,
+                                    text = ws.name,
                                     style = p.uiBodyStyle.copy(fontWeight = FontWeight.Medium),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 BasicText(
-                                    text = task.stateLabel(),
+                                    text = ws.state,
                                     style = p.uiLabelStyle.copy(color = p.mutedInk, fontSize = 11.sp),
                                     maxLines = 1
                                 )
                             }
-                            if (task.description.isNotBlank()) {
+                            if (ws.rootPath.isNotBlank()) {
                                 BasicText(
-                                    text = task.description,
+                                    text = ws.rootPath,
                                     style = p.uiBodyStyle.copy(color = p.narrationInk),
-                                    maxLines = 2,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            if (ws.repoUrl?.isNotBlank() == true) {
+                                BasicText(
+                                    text = ws.repoUrl.orEmpty(),
+                                    style = p.uiBodyStyle.copy(color = p.accent, fontSize = 11.sp),
+                                    maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }

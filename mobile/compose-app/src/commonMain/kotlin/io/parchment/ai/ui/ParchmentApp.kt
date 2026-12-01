@@ -54,7 +54,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.parchment.ai.ParchmentBuildConfig
 import io.parchment.ai.harness.AxiomCodingStore
-import io.parchment.ai.harness.CodingTaskSummary
+import io.parchment.ai.harness.AxiomCodingWorkspaceStore
+import io.parchment.ai.harness.WorkspaceSummary
 import io.parchment.ai.model.AgentPermissionResolver
 import io.parchment.ai.model.AppStateSnapshot
 import io.parchment.ai.model.AssistantAgent
@@ -468,24 +469,22 @@ fun ParchmentApp(
 
                 // The three top-level destinations. Chat keeps the existing behaviour as the default.
                 var appMode by remember { mutableStateOf(AppMode.CHAT) }
-                var axiomTasks by remember { mutableStateOf<List<CodingTaskSummary>>(emptyList()) }
+                var axiomWorkspaces by remember { mutableStateOf<List<WorkspaceSummary>>(emptyList()) }
                 var axiomStorageReady by remember { mutableStateOf(true) }
                 var axiomRefreshTick by remember { mutableStateOf(0) }
                 var axiomNewTaskTitle by remember { mutableStateOf("") }
                 var showAxiomNewTask by remember { mutableStateOf(false) }
 
-                // Real persisted tasks from the Rust store; refreshed after every mutation.
+                // Real persisted workspaces from the Rust store; refreshed after every mutation.
                 LaunchedEffect(appMode, axiomRefreshTick) {
                     if (appMode == AppMode.CODING) {
                         val snapshot = withContext(Dispatchers.IO) {
                             runCatching {
-                                AxiomCodingStore.listTasks(
-                                    java.io.File(PlatformStorage.getAppStorageDirectoryPath())
-                                )
+                                AxiomCodingWorkspaceStore.listWorkspaces()
                             }.getOrNull()
                         }
                         if (snapshot != null) {
-                            axiomTasks = snapshot
+                            axiomWorkspaces = snapshot
                             axiomStorageReady = true
                         } else {
                             axiomStorageReady = false
@@ -1091,7 +1090,7 @@ fun ParchmentApp(
                                         isSettingsOpen = true
                                         if (isCompactScreen) showSidebar = false
                                     },
-                                    codingTasks = axiomTasks
+                                    workspaces = axiomWorkspaces
                                 )
                             }
                         }
