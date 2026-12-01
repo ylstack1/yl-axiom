@@ -169,4 +169,21 @@ actual object PlatformStorage {
             }
         }
     }
+
+    // ── Git clone ────────────────────────────────────────────────────
+
+    actual fun cloneGitRepository(url: String, branch: String?, targetDir: String): Boolean = runCatching {
+        val targetFile = File(targetDir)
+        targetFile.parentFile.mkdirs()
+        val cmd = mutableListOf<String>("git", "clone")
+        branch?.let { cmd.addAll(listOf("-b", it)) }
+        cmd.add(url)
+        cmd.add(targetDir)
+        val process = ProcessBuilder(*cmd.toTypedArray())
+            .directory(targetFile.parentFile)
+            .redirectErrorStream(true)
+            .start()
+        val success = process.waitFor(300, java.util.concurrent.TimeUnit.SECONDS)
+        success && process.exitValue() == 0
+    }.getOrDefault(false)
 }

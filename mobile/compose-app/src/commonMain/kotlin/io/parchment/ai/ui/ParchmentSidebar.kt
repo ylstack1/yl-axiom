@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -62,7 +64,8 @@ internal fun ParchmentSidebar(
     onDeleteSession: (String) -> Unit,
     onDeleteAllTopicsForAssistant: () -> Unit,
     onOpenSettings: () -> Unit,
-    workspaces: List<WorkspaceSummary> = emptyList()
+    workspaces: List<WorkspaceSummary> = emptyList(),
+    onCloneGit: () -> Unit
 ) {
     val p = LocalParchmentPalette.current
     var searchQuery by remember { mutableStateOf("") }
@@ -213,6 +216,13 @@ internal fun ParchmentSidebar(
                     }
                 }
             }
+            Spacer(modifier = Modifier.height(Space.s12))
+            SepiaButton(
+                text = Strings.axiomCodingClone,
+                onClick = onCloneGit,
+                style = SepiaButtonStyle.PRIMARY,
+                enabled = true
+            )
         } else if (selectedTab == SidebarTab.ASSISTANTS) {
             val filteredAssistants = remember(appState.assistants, searchQuery) {
                 val q = searchQuery.trim()

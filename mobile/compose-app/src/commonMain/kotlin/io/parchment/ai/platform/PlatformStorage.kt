@@ -91,4 +91,9 @@ expect object PlatformStorage {
     /** Drops decoded image bitmaps and transient token caches under memory pressure or backgrounding. */
     fun trimMemoryCaches()
     fun openOrPlayMedia(localFilePathOrUrl: String)
+
+    // ── Git clone ────────────────────────────────────────────────────
+
+    /** Clones a git repository to [targetDir]. Returns true on success. */
+    fun cloneGitRepository(url: String, branch: String?, targetDir: String): Boolean
 }

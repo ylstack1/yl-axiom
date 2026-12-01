@@ -474,6 +474,12 @@ fun ParchmentApp(
                 var axiomRefreshTick by remember { mutableStateOf(0) }
                 var axiomNewTaskTitle by remember { mutableStateOf("") }
                 var showAxiomNewTask by remember { mutableStateOf(false) }
+                var showAxiomCloneDialog by remember { mutableStateOf(false) }
+                var axiomCloneUrl by remember { mutableStateOf("") }
+                var axiomCloneBranch by remember { mutableStateOf("") }
+                var axiomCloneName by remember { mutableStateOf("") }
+                var axiomClonePath by remember { mutableStateOf("") }
+                var axiomCloneStatus by remember { mutableStateOf<String?>(null) }
 
                 // Real persisted workspaces from the Rust store; refreshed after every mutation.
                 LaunchedEffect(appMode, axiomRefreshTick) {
@@ -1090,7 +1096,11 @@ fun ParchmentApp(
                                         isSettingsOpen = true
                                         if (isCompactScreen) showSidebar = false
                                     },
-                                    workspaces = axiomWorkspaces
+                                    workspaces = axiomWorkspaces,
+                                    onCloneGit = stableAction {
+                                        showAxiomCloneDialog = true
+                                        axiomCloneStatus = null
+                                    }
                                 )
                             }
                         }
@@ -1561,6 +1571,71 @@ fun ParchmentApp(
                                                         onDismiss = stableAction {
                                                             showAxiomNewTask = false
                                                             axiomNewTaskTitle = ""
+                                                        }
+                                                    )
+                                                }
+                                                if (showAxiomCloneDialog && appMode == AppMode.CODING) {
+                                                    CloneFromGitDialog(
+                                                        url = axiomCloneUrl,
+                                                        onUrlChange = stableCallback { axiomCloneUrl = it },
+                                                        branch = axiomCloneBranch,
+                                                        onBranchChange = stableCallback { axiomCloneBranch = it },
+                                                        name = axiomCloneName,
+                                                        onNameChange = stableCallback { axiomCloneName = it },
+                                                        path = axiomClonePath,
+                                                        onPathChange = stableCallback { axiomClonePath = it },
+                                                        status = axiomCloneStatus,
+                                                        onClone = stableAction {
+                                                            if (axiomCloneUrl.isBlank() || axiomCloneName.isBlank() || axiomClonePath.isBlank()) {
+                                                                axiomCloneStatus = Strings.axiomCodingCloneFailed
+                                                                return@stableAction
+                                                            }
+                                                            axiomCloneStatus = Strings.axiomCodingCloneCloning
+                                                            appProcessScope.launch {
+                                                                val result = withContext(Dispatchers.IO) {
+                                                                    runCatching {
+                                                                        PlatformStorage.cloneGitRepository(
+                                                                            axiomCloneUrl,
+                                                                            axiomCloneBranch.takeIf { it.isNotBlank() },
+                                                                            axiomClonePath
+                                                                        )
+                                                                    }
+                                                                }
+                                                                if (result.getOrDefault(false)) {
+                                                                    val wsId = "ws-${System.currentTimeMillis()}"
+                                                                    val created = withContext(Dispatchers.IO) {
+                                                                        runCatching {
+                                                                            AxiomCodingWorkspaceStore.createWorkspace(
+                                                                                id = wsId,
+                                                                                name = axiomCloneName.trim(),
+                                                                                rootPath = axiomClonePath,
+                                                                                projectGroupId = null
+                                                                            )
+                                                                        }.getOrNull()
+                                                                    }
+                                                                    if (created != null) {
+                                                                        showAxiomCloneDialog = false
+                                                                        axiomCloneUrl = ""
+                                                                        axiomCloneBranch = ""
+                                                                        axiomCloneName = ""
+                                                                        axiomClonePath = ""
+                                                                        axiomCloneStatus = null
+                                                                        axiomRefreshTick++
+                                                                    } else {
+                                                                        axiomCloneStatus = Strings.axiomCodingCloneFailed
+                                                                    }
+                                                                } else {
+                                                                    axiomCloneStatus = Strings.axiomCodingCloneFailed
+                                                                }
+                                                            }
+                                                        },
+                                                        onDismiss = stableAction {
+                                                            showAxiomCloneDialog = false
+                                                            axiomCloneUrl = ""
+                                                            axiomCloneBranch = ""
+                                                            axiomCloneName = ""
+                                                            axiomClonePath = ""
+                                                            axiomCloneStatus = null
                                                         }
                                                     )
                                                 }

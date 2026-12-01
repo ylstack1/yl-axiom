@@ -1081,4 +1081,13 @@ internal object Strings {
     val axiomCodingTaskTitle = "Task title"
     val axiomCodingTaskGoal = "What should the agent do?"
     val axiomCodingCreate = "Create"
+    val axiomCodingClone = "Clone from git"
+    val axiomCodingCloneUrl = "Repository URL"
+    val axiomCodingCloneBranch = "Branch (optional)"
+    val axiomCodingCloneName = "Workspace name"
+    val axiomCodingClonePath = "Target folder"
+    val axiomCodingCloneButton = "Clone"
+    val axiomCodingCloneCloning = "Cloning..."
+    val axiomCodingCloneSuccess = "Cloned successfully"
+    val axiomCodingCloneFailed = "Clone failed"
 }

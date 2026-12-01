@@ -2,8 +2,6 @@ package io.parchment.ai.ui
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import io.parchment.ai.strings.Strings
 
@@ -44,6 +42,69 @@ internal fun AxiomNewTaskDialog(
                 style = SepiaButtonStyle.PRIMARY,
                 onClick = onCreate,
                 enabled = title.isNotBlank()
+            )
+        }
+    }
+}
+
+/** Clone a git repository into a new coding workspace. */
+@Composable
+internal fun CloneFromGitDialog(
+    url: String,
+    onUrlChange: (String) -> Unit,
+    branch: String,
+    onBranchChange: (String) -> Unit,
+    name: String,
+    onNameChange: (String) -> Unit,
+    path: String,
+    onPathChange: (String) -> Unit,
+    status: String?,
+    onClone: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    ConfirmBackdrop(onDismiss) {
+        SepiaConfirmationCard(
+            title = Strings.axiomCodingClone,
+            body = if (status == null) Strings.axiomCodingEmptyBody else status,
+            options = {
+                SepiaTextField(
+                    value = url,
+                    onValueChange = onUrlChange,
+                    label = Strings.axiomCodingCloneUrl,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                SepiaTextField(
+                    value = branch,
+                    onValueChange = onBranchChange,
+                    label = Strings.axiomCodingCloneBranch,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                SepiaTextField(
+                    value = name,
+                    onValueChange = onNameChange,
+                    label = Strings.axiomCodingCloneName,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                SepiaTextField(
+                    value = path,
+                    onValueChange = onPathChange,
+                    label = Strings.axiomCodingClonePath,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        ) {
+            SepiaButton(
+                text = Strings.cancel,
+                compact = true,
+                style = SepiaButtonStyle.OUTLINE,
+                onClick = onDismiss
+            )
+            SepiaButton(
+                text = Strings.axiomCodingCloneButton,
+                compact = true,
+                style = SepiaButtonStyle.PRIMARY,
+                onClick = onClone,
+                enabled = url.isNotBlank() && name.isNotBlank() && path.isNotBlank() && status != Strings.axiomCodingCloneCloning
             )
         }
     }
