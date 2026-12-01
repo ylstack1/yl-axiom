@@ -65,7 +65,8 @@ internal fun ParchmentSidebar(
     onDeleteAllTopicsForAssistant: () -> Unit,
     onOpenSettings: () -> Unit,
     workspaces: List<WorkspaceSummary> = emptyList(),
-    onCloneGit: () -> Unit
+    onCloneGit: () -> Unit,
+    gitAvailable: Boolean = true
 ) {
     val p = LocalParchmentPalette.current
     var searchQuery by remember { mutableStateOf("") }
@@ -221,7 +222,7 @@ internal fun ParchmentSidebar(
                 text = Strings.axiomCodingClone,
                 onClick = onCloneGit,
                 style = SepiaButtonStyle.PRIMARY,
-                enabled = true
+                enabled = gitAvailable
             )
         } else if (selectedTab == SidebarTab.ASSISTANTS) {
             val filteredAssistants = remember(appState.assistants, searchQuery) {

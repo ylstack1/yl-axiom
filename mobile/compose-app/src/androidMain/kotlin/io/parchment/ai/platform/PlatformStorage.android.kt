@@ -224,7 +224,12 @@ actual object PlatformStorage {
 
     // ── Git clone ────────────────────────────────────────────────────
 
+    actual fun isGitAvailable(): Boolean = runCatching {
+        ProcessBuilder("git", "--version").start().waitFor(5, java.util.concurrent.TimeUnit.SECONDS)
+    }.getOrDefault(false)
+
     actual fun cloneGitRepository(url: String, branch: String?, targetDir: String): Boolean = runCatching {
+        if (!isGitAvailable()) return false
         val targetFile = File(targetDir)
         targetFile.parentFile.mkdirs()
         val cmd = mutableListOf<String>("git", "clone")

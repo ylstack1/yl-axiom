@@ -59,13 +59,19 @@ internal fun CloneFromGitDialog(
     path: String,
     onPathChange: (String) -> Unit,
     status: String?,
+    gitAvailable: Boolean,
     onClone: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val body = when {
+        status != null -> status
+        !gitAvailable -> Strings.axiomCodingGitNotAvailable
+        else -> Strings.axiomCodingTaskGoal
+    }
     ConfirmBackdrop(onDismiss) {
         SepiaConfirmationCard(
             title = Strings.axiomCodingClone,
-            body = if (status == null) Strings.axiomCodingEmptyBody else status,
+            body = body,
             options = {
                 SepiaTextField(
                     value = url,
@@ -104,7 +110,7 @@ internal fun CloneFromGitDialog(
                 compact = true,
                 style = SepiaButtonStyle.PRIMARY,
                 onClick = onClone,
-                enabled = url.isNotBlank() && name.isNotBlank() && path.isNotBlank() && status != Strings.axiomCodingCloneCloning
+                enabled = gitAvailable && url.isNotBlank() && name.isNotBlank() && path.isNotBlank() && status != Strings.axiomCodingCloneCloning
             )
         }
     }

@@ -480,6 +480,14 @@ fun ParchmentApp(
                 var axiomCloneName by remember { mutableStateOf("") }
                 var axiomClonePath by remember { mutableStateOf("") }
                 var axiomCloneStatus by remember { mutableStateOf<String?>(null) }
+                var axiomGitAvailable by remember { mutableStateOf(false) }
+
+                // Check git availability when coding mode opens
+                LaunchedEffect(appMode) {
+                    if (appMode == AppMode.CODING) {
+                        axiomGitAvailable = PlatformStorage.isGitAvailable()
+                    }
+                }
 
                 // Real persisted workspaces from the Rust store; refreshed after every mutation.
                 LaunchedEffect(appMode, axiomRefreshTick) {
@@ -1100,7 +1108,8 @@ fun ParchmentApp(
                                     onCloneGit = stableAction {
                                         showAxiomCloneDialog = true
                                         axiomCloneStatus = null
-                                    }
+                                    },
+                                    gitAvailable = axiomGitAvailable
                                 )
                             }
                         }
@@ -1585,6 +1594,7 @@ fun ParchmentApp(
                                                         path = axiomClonePath,
                                                         onPathChange = stableCallback { axiomClonePath = it },
                                                         status = axiomCloneStatus,
+                                                        gitAvailable = axiomGitAvailable,
                                                         onClone = stableAction {
                                                             if (axiomCloneUrl.isBlank() || axiomCloneName.isBlank() || axiomClonePath.isBlank()) {
                                                                 axiomCloneStatus = Strings.axiomCodingCloneFailed

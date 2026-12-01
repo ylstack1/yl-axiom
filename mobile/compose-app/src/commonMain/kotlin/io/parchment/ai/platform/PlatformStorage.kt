@@ -94,6 +94,9 @@ expect object PlatformStorage {
 
     // ── Git clone ────────────────────────────────────────────────────
 
+    /** Returns true if the `git` binary is available on this device. */
+    fun isGitAvailable(): Boolean
+
     /** Clones a git repository to [targetDir]. Returns true on success. */
     fun cloneGitRepository(url: String, branch: String?, targetDir: String): Boolean
 }

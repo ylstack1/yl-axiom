@@ -1088,6 +1088,6 @@ internal object Strings {
     val axiomCodingClonePath = "Target folder"
     val axiomCodingCloneButton = "Clone"
     val axiomCodingCloneCloning = "Cloning..."
-    val axiomCodingCloneSuccess = "Cloned successfully"
     val axiomCodingCloneFailed = "Clone failed"
+    val axiomCodingGitNotAvailable = "Git is not installed on this device. Install a git client (e.g. Termux) to clone repositories."
 }
