@@ -5,8 +5,8 @@ Updated 2026-11-20. AGENTS.md owns rules, rigor, and stable contracts. Finished 
 ## Current status
 
 - Source: YL Axiom v3 toolchain, dependency, code idiom, and CI modernization (Rust 1.100.0 + Cargo lints/cooldown, base64 0.23.1, zip 9.8.1, Kotlin 2.4.21/Compose 1.12.2/AGP 9.3.3/Gradle 9.7.1, CycloneDX 3.6.1, Scorecard v2.6.0, GitHub Actions cache-mode + prebuilt xtask reuse + lead-overhead sharding).
-- Last verified: 2026-11-20: cargo xtask fmt, affected, android-so, cargo build --release -p parchment-desktop, test UiGalleryTest, perf: PASS review, PASS rust (clippy -D warnings, Cargo unused-dep lints deny, 68 workspace + 2 slim android-jni tests), PASS android-so (1.85 MB, 3 PT_LOAD 16 KB aligned), desktop-exe (27.82 MB, 244 ms window / 271 ms title / 2.55 ms core / 0.622 ms stream CPU p95 / 16.66 ms VSync / 136.5 MB idle RAM), ktlintCheck, 584 Kotlin tests + UiGalleryTest, compileAndroidMain; existing signed R8 APK 5.39 MB (private signer env vars not loaded).
-- Next action: Load private signer (. .\scripts\load-private-signer.ps1) and run cargo xtask final for a fresh signed APK if publishing a release; otherwise review diff, commit, and run manual user checks (13.6, 17.1).
+- Last verified: 2026-12-02: cargo xtask fmt, affected, android-so, cargo build --release -p parchment-desktop, test UiGalleryTest, perf: PASS review, PASS rust (clippy -D warnings, Cargo unused-dep lints deny, 68 workspace + 2 slim android-jni tests), PASS android-so (1.93 MB, 4 PT_LOAD 16 KB aligned), ktlintCheck, debug APK built and installed via adb; commit f764c02 pushed to origin/feat/axiom-coding-engine.
+- Next action: Coding UI — workspace picker sidebar, clone-from-git dialog, coding chat with agent tools (fs, shell, git, skills, instructions), per-workspace persistent chat. Then manual user checks (13.6, 17.1).
 
 ## Open tasks
 
@@ -16,6 +16,19 @@ For the user:
 
 Waiting on a measurement:
 - [ ] 17.3 Android Composer TextFieldState: move Kotlin Android composer to TextFieldState leaf host if KeystrokeFrameProbeTest p95 nears 12 ms or phone typing lag appears.
+
+## Coding Engine UI backlog (next)
+
+- [ ] U-201 Sidebar workspace picker — list workspaces grouped by project, active/archived states
+- [ ] U-202 Clone-from-git dialog — paste repo URL, select branch, clone into private workspace
+- [ ] U-203 New workspace dialog — name, folder path, project group, skills toggle
+- [ ] U-204 Coding chat screen — ManuscriptViewport with agent tools, per-workspace persistent context
+- [ ] U-205 System skills library — markdown skills per workspace, load on demand
+- [ ] U-206 Per-workspace instructions — AGENTS.md-style system prompt per workspace
+- [ ] U-207 Diff-first file edits — preview, approve/deny, undo/rewind per change
+- [ ] U-208 Build & Test dashboard — save commands, watch output, pass/fail per workspace
+- [ ] U-209 Android shell access — Shizuku / Wireless ADB / root opt-in, app-uid fallback
+- [ ] U-210 GitHub import — browse repos, clone into private workspace, commit & push
 
 ## Known gaps
 
