@@ -861,4 +861,162 @@ impl ParchmentStore {
         )?;
         Ok(())
     }
+
+    // ── Workspace storage ────────────────────────────────────────────────
+
+    /// Upserts a workspace, replacing any existing row with the same id.
+    /// `workspace_json` is the full serialized workspace as a JSON string.
+    #[allow(clippy::too_many_arguments)]
+    pub fn upsert_workspace(
+        &mut self,
+        id: &str,
+        name: &str,
+        root_path: &str,
+        project_group_id: Option<&str>,
+        repo_url: &str,
+        branch: &str,
+        state: &str,
+        instructions_path: &str,
+        skills_enabled: bool,
+        created_at_ms: i64,
+        updated_at_ms: i64,
+        workspace_json: &str,
+    ) -> StorageResult<()> {
+        self.conn.execute(
+            "INSERT INTO workspaces (id, name, root_path, project_group_id, repo_url, branch,
+                 state, instructions_path, skills_enabled, created_at_ms, updated_at_ms,
+                 workspace_json)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
+             ON CONFLICT(id) DO UPDATE SET
+                 name = excluded.name, root_path = excluded.root_path,
+                 project_group_id = excluded.project_group_id, repo_url = excluded.repo_url,
+                 branch = excluded.branch, state = excluded.state,
+                 instructions_path = excluded.instructions_path,
+                 skills_enabled = excluded.skills_enabled,
+                 updated_at_ms = excluded.updated_at_ms,
+                 workspace_json = excluded.workspace_json",
+            params![
+                id,
+                name,
+                root_path,
+                project_group_id.unwrap_or(""),
+                repo_url,
+                branch,
+                state,
+                instructions_path,
+                skills_enabled as i32,
+                created_at_ms,
+                updated_at_ms,
+                workspace_json,
+            ],
+        )?;
+        Ok(())
+    }
+
+    /// Loads a workspace's JSON by id, or None if not found.
+    pub fn load_workspace_json(&self, workspace_id: &str) -> StorageResult<Option<String>> {
+        let row: Option<String> = self
+            .conn
+            .query_row(
+                "SELECT workspace_json FROM workspaces WHERE id = ?1",
+                params![workspace_id],
+                |row| row.get(0),
+            )
+            .optional()?;
+        Ok(row)
+    }
+
+    /// Deletes a workspace by id.
+    pub fn delete_workspace(&mut self, workspace_id: &str) -> StorageResult<bool> {
+        let changed = self.conn.execute(
+            "DELETE FROM workspaces WHERE id = ?1",
+            params![workspace_id],
+        )?;
+        Ok(changed > 0)
+    }
+
+    /// Lists all workspace ids, optionally filtered by project group id.
+    pub fn list_workspace_ids(&self, project_group_id: Option<&str>) -> StorageResult<Vec<String>> {
+        let mut ids: Vec<String> = Vec::new();
+        match project_group_id {
+            Some(gid) => {
+                let mut stmt = self.conn.prepare(
+                    "SELECT id FROM workspaces WHERE project_group_id = ?1 ORDER BY updated_at_ms DESC",
+                )?;
+                let rows = stmt.query_map(params![gid], |row| row.get::<_, String>(0))?;
+                for r in rows {
+                    ids.push(r?);
+                }
+            }
+            None => {
+                let mut stmt = self
+                    .conn
+                    .prepare("SELECT id FROM workspaces ORDER BY updated_at_ms DESC")?;
+                let rows = stmt.query_map([], |row| row.get::<_, String>(0))?;
+                for r in rows {
+                    ids.push(r?);
+                }
+            }
+        }
+        Ok(ids)
+    }
+
+    // ── Project group storage ────────────────────────────────────────────
+
+    /// Upserts a project group.
+    pub fn upsert_project_group(
+        &mut self,
+        id: &str,
+        name: &str,
+        created_at_ms: i64,
+        updated_at_ms: i64,
+        group_json: &str,
+    ) -> StorageResult<()> {
+        self.conn.execute(
+            "INSERT INTO project_groups (id, name, created_at_ms, updated_at_ms, group_json)
+             VALUES (?1, ?2, ?3, ?4, ?5)
+             ON CONFLICT(id) DO UPDATE SET
+                 name = excluded.name,
+                 created_at_ms = excluded.created_at_ms,
+                 updated_at_ms = excluded.updated_at_ms,
+                 group_json = excluded.group_json",
+            params![id, name, created_at_ms, updated_at_ms, group_json],
+        )?;
+        Ok(())
+    }
+
+    /// Loads a project group's JSON by id, or None if not found.
+    pub fn load_project_group_json(&self, group_id: &str) -> StorageResult<Option<String>> {
+        let row: Option<String> = self
+            .conn
+            .query_row(
+                "SELECT group_json FROM project_groups WHERE id = ?1",
+                params![group_id],
+                |row| row.get(0),
+            )
+            .optional()?;
+        Ok(row)
+    }
+
+    /// Deletes a project group by id.
+    pub fn delete_project_group(&mut self, group_id: &str) -> StorageResult<bool> {
+        let changed = self.conn.execute(
+            "DELETE FROM project_groups WHERE id = ?1",
+            params![group_id],
+        )?;
+        Ok(changed > 0)
+    }
+
+    /// Lists all project group ids.
+    pub fn list_project_group_ids(&self) -> StorageResult<Vec<String>> {
+        let mut ids: Vec<String> = Vec::new();
+        let mut stmt = self
+            .conn
+            .prepare("SELECT id FROM project_groups ORDER BY updated_at_ms DESC")?;
+        let rows = stmt.query_map([], |row| row.get::<_, String>(0))?;
+        for r in rows {
+            ids.push(r?);
+        }
+        Ok(ids)
+    }
 }

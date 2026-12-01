@@ -59,6 +59,18 @@ expect object PlatformStorage {
         toolCallsExecuted: Int,
     ): String
 
+    // ── Workspace storage (project-centric coding workspaces) ────────
+
+    fun listWorkspaces(): List<String>
+    fun loadWorkspaceJson(workspaceId: String): String?
+    fun saveWorkspaceJson(workspaceId: String, json: String): Boolean
+    fun deleteWorkspace(workspaceId: String): Boolean
+
+    fun listProjectGroups(): List<String>
+    fun loadProjectGroupJson(groupId: String): String?
+    fun saveProjectGroupJson(groupId: String, json: String): Boolean
+    fun deleteProjectGroup(groupId: String): Boolean
+
     fun hasGlobalAgentMemory(storageRootOverride: String = ""): Boolean
     fun readGlobalAgentMemory(maxLines: Int = 500, storageRootOverride: String = ""): Result<String>
     fun writeGlobalAgentMemory(content: String, storageRootOverride: String = ""): Result<String>

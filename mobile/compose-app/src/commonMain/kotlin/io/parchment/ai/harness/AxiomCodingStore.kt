@@ -1,16 +1,8 @@
+@file:Suppress("DEAD_CODE")
+
 package io.parchment.ai.harness
 
-import io.parchment.ai.model.ChatSession
-import io.parchment.ai.model.MessageNode
-import io.parchment.ai.model.MessageRole
-import io.parchment.ai.model.MessageVariant
-import io.parchment.ai.model.ProviderProfile
-import io.parchment.ai.network.AiProviderEngine
-import io.parchment.ai.network.StreamUpdate
 import io.parchment.ai.platform.PlatformStorage
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -27,9 +19,7 @@ data class CodingTaskSummary(
     val state: String = "PENDING",
     val workspacePath: String = "",
     val createdAtMs: Long = 0L,
-    val updatedAtMs: Long = 0L,
-    val subtaskCount: Int = 0,
-    val verifiedCount: Int = 0
+    val updatedAtMs: Long = 0L
 )
 
 /**
@@ -84,21 +74,6 @@ object AxiomCodingStore {
         return if (saved) task else null
     }
 
-    /** Moves a task to a new lifecycle state. */
-    fun setState(storageDir: File, taskId: String, state: String): Boolean {
-        val existing = loadTask(storageDir, taskId) ?: return false
-        val updated = existing.copy(state = state, updatedAtMs = System.currentTimeMillis())
-        val raw = runCatching { json.encodeToString(updated) }.getOrNull() ?: return false
-        return PlatformStorage.saveCodingTaskJson(storageDir, raw)
-    }
-
-    fun loadTask(storageDir: File, taskId: String): CodingTaskSummary? {
-        val raw = PlatformStorage.loadCodingTaskJson(storageDir, taskId) ?: return null
-        return runCatching { json.decodeFromString<CodingTaskSummary>(raw) }.getOrNull()
-    }
-
-    fun deleteTask(storageDir: File, taskId: String): Boolean = PlatformStorage.deleteCodingTask(storageDir, taskId)
-
     fun runTurn(
         storageDir: File,
         taskId: String,
@@ -106,61 +81,138 @@ object AxiomCodingStore {
         content: String,
         toolCallsExecuted: Int,
     ): String = PlatformStorage.runTurn(storageDir, taskId, subtaskId, content, toolCallsExecuted)
+}
 
-    /**
-     * Runs one real agent turn: calls the model via [AiProviderEngine.streamGeneration]
-     * (which handles the full tool-call loop internally), collects the result, then
-     * records it via [runTurn] (Rust CodingTaskCoordinator).
-     *
-     * Returns the model's final content, or null on error.
-     */
-    suspend fun runAgentTurn(
-        storageDir: File,
-        taskId: String,
-        subtaskId: String,
-        profile: ProviderProfile,
-        session: ChatSession,
-        historyNodes: List<MessageNode>,
-        prompt: String,
-    ): String? = withContext(Dispatchers.IO) {
-        val userNode = MessageNode(
-            id = "coding-prompt-${System.currentTimeMillis()}",
-            role = MessageRole.USER,
-            variants = listOf(
-                MessageVariant(
-                    id = "v1",
-                    content = prompt,
-                ),
-            ),
+/** A coding workspace: one folder, one agent context, one persistent coding chat. */
+@Serializable
+data class WorkspaceSummary(
+    val id: String,
+    val name: String,
+    val rootPath: String,
+    val projectGroupId: String? = null,
+    val repoUrl: String? = null,
+    val branch: String? = null,
+    val state: String = "ACTIVE",
+    val instructionsPath: String? = null,
+    val skillsEnabled: Boolean = true,
+    val createdAtMs: Long = 0L,
+    val updatedAtMs: Long = 0L
+)
+
+/** A group of workspaces that share a project tree. */
+@Serializable
+data class ProjectGroupSummary(
+    val id: String,
+    val name: String,
+    val workspaceIds: List<String> = emptyList(),
+    val createdAtMs: Long = 0L,
+    val updatedAtMs: Long = 0L
+)
+
+/** Thin Kotlin access to the coding workspace store. */
+@Suppress("DEAD_CODE")
+object AxiomCodingWorkspaceStore {
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+        prettyPrint = false
+    }
+
+    /** All workspaces, newest first. */
+    fun listWorkspaces(): List<WorkspaceSummary> {
+        val ids = PlatformStorage.listWorkspaces()
+        return ids.mapNotNull { id ->
+            val raw = PlatformStorage.loadWorkspaceJson(id) ?: return@mapNotNull null
+            runCatching { json.decodeFromString<WorkspaceSummary>(raw) }.getOrNull()
+        }
+    }
+
+    /** Create a new workspace and persist it. Returns null on failure. */
+    fun createWorkspace(
+        id: String,
+        name: String,
+        rootPath: String,
+        projectGroupId: String? = null,
+    ): WorkspaceSummary? {
+        val now = System.currentTimeMillis()
+        val ws = WorkspaceSummary(
+            id = id,
+            name = name,
+            rootPath = rootPath,
+            projectGroupId = projectGroupId,
+            createdAtMs = now,
+            updatedAtMs = now,
         )
-        val callHistory = historyNodes + userNode
-        var finalContent = ""
-        var toolCallsExecuted = 0
-        var completed = false
+        val raw = runCatching { json.encodeToString(ws) }.getOrNull() ?: return null
+        val saved = PlatformStorage.saveWorkspaceJson(id, raw)
+        return if (saved) ws else null
+    }
 
-        AiProviderEngine.streamGeneration(
-            profile = profile,
-            session = session,
-            historyNodes = callHistory,
-        ).collect { update ->
-            when (update) {
-                is StreamUpdate.ContentDelta -> finalContent += update.delta
-                is StreamUpdate.ToolCallEvent -> toolCallsExecuted++
-                is StreamUpdate.Completed -> {
-                    if (update.fullContent.isNotEmpty()) finalContent = update.fullContent
-                    toolCallsExecuted = update.toolCalls.size
-                    completed = true
-                }
-                is StreamUpdate.Error -> {
-                    finalContent = "Error: ${update.message}"
-                }
-                else -> {}
-            }
-        }
+    /** Load a workspace by id. */
+    fun loadWorkspace(workspaceId: String): WorkspaceSummary? {
+        val raw = PlatformStorage.loadWorkspaceJson(workspaceId) ?: return null
+        return runCatching { json.decodeFromString<WorkspaceSummary>(raw) }.getOrNull()
+    }
 
-        if (completed || finalContent.isNotEmpty()) {
-            runTurn(storageDir, taskId, subtaskId, finalContent, toolCallsExecuted)
+    /** Update a workspace's fields. Returns the updated summary or null. */
+    fun updateWorkspace(
+        workspaceId: String,
+        name: String? = null,
+        repoUrl: String? = null,
+        branch: String? = null,
+        instructionsPath: String? = null,
+        skillsEnabled: Boolean? = null,
+        state: String? = null,
+    ): WorkspaceSummary? {
+        val existing = loadWorkspace(workspaceId) ?: return null
+        val updated = existing.copy(
+            name = name ?: existing.name,
+            repoUrl = repoUrl ?: existing.repoUrl,
+            branch = branch ?: existing.branch,
+            instructionsPath = instructionsPath ?: existing.instructionsPath,
+            skillsEnabled = skillsEnabled ?: existing.skillsEnabled,
+            state = state ?: existing.state,
+            updatedAtMs = System.currentTimeMillis(),
+        )
+        val raw = runCatching { json.encodeToString(updated) }.getOrNull() ?: return null
+        val saved = PlatformStorage.saveWorkspaceJson(workspaceId, raw)
+        return if (saved) updated else null
+    }
+
+    /** Delete a workspace. */
+    fun deleteWorkspace(workspaceId: String): Boolean = PlatformStorage.deleteWorkspace(workspaceId)
+
+    /** All project groups. */
+    fun listProjectGroups(): List<ProjectGroupSummary> {
+        val ids = PlatformStorage.listProjectGroups()
+        return ids.mapNotNull { id ->
+            val raw = PlatformStorage.loadProjectGroupJson(id) ?: return@mapNotNull null
+            runCatching { json.decodeFromString<ProjectGroupSummary>(raw) }.getOrNull()
         }
-        if (finalContent.isNotEmpty()) finalContent else null
+    }
+
+    /** Create a new project group. */
+    fun createProjectGroup(id: String, name: String): ProjectGroupSummary? {
+        val now = System.currentTimeMillis()
+        val group = ProjectGroupSummary(
+            id = id,
+            name = name,
+            createdAtMs = now,
+            updatedAtMs = now,
+        )
+        val raw = runCatching { json.encodeToString(group) }.getOrNull() ?: return null
+        val saved = PlatformStorage.saveProjectGroupJson(id, raw)
+        return if (saved) group else null
+    }
+
+    /** Add a workspace to a project group. */
+    fun addWorkspaceToGroup(groupId: String, workspaceId: String): Boolean {
+        val group = listProjectGroups().find { it.id == groupId } ?: return false
+        val updated = group.copy(
+            workspaceIds = (group.workspaceIds + workspaceId).distinct(),
+            updatedAtMs = System.currentTimeMillis(),
+        )
+        val raw = runCatching { json.encodeToString(updated) }.getOrNull() ?: return false
+        return PlatformStorage.saveProjectGroupJson(groupId, raw)
     }
 }

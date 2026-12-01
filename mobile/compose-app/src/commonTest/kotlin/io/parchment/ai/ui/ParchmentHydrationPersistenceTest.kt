@@ -387,7 +387,7 @@ class ParchmentHydrationPersistenceTest {
         assertEquals(6, stub.displayMessageCount)
         assertEquals(3, stub.messages.size)
         assertEquals(listOf("p1", "p4", "m5"), stub.messages.map { it.id })
-        assertEquals(listOf("p1", "p4"), pinnedReplies(listOf(stub)).map { it.nodeId })
+        assertEquals(listOf("p1", "p4"), testPinnedReplies(listOf(stub)).map { it.nodeId })
         assertTrue(stub.messages.none { it.id.startsWith("stub-node-") })
         val merged = mergeSessionMetadata(original, stub.copy(title = "Updated"))
         assertFalse(merged.isCompactStub)

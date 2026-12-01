@@ -50,7 +50,6 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.parchment.ai.ParchmentBuildConfig
@@ -472,7 +471,6 @@ fun ParchmentApp(
                 var axiomTasks by remember { mutableStateOf<List<CodingTaskSummary>>(emptyList()) }
                 var axiomStorageReady by remember { mutableStateOf(true) }
                 var axiomRefreshTick by remember { mutableStateOf(0) }
-                var axiomSelectedTaskId by remember { mutableStateOf<String?>(null) }
                 var axiomNewTaskTitle by remember { mutableStateOf("") }
                 var showAxiomNewTask by remember { mutableStateOf(false) }
 
@@ -705,16 +703,6 @@ fun ParchmentApp(
                                 .fillMaxWidth()
                                 .then(if (hasModalOverlay) Modifier.clearAndSetSemantics {} else Modifier)
                         ) {
-                            // Mode switch: Assistant, Chat and Axiom Coding. Chat stays the default.
-                            if (!isSettingsOpen) {
-                                BasicText(
-                                    text = Strings.axiomCoding,
-                                    style = p.uiHeaderStyle.copy(fontSize = 18.sp),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
                             // 1. Top bar, hidden while Settings is open so there is only one way back to the chat.
                             if (!isSettingsOpen) {
                                 val bgStreamingCount = activeStreamsBySession.keys.count { it != activeSession.id }
@@ -1102,7 +1090,8 @@ fun ParchmentApp(
                                         startMobileSettingsAtRoot = true
                                         isSettingsOpen = true
                                         if (isCompactScreen) showSidebar = false
-                                    }
+                                    },
+                                    codingTasks = axiomTasks
                                 )
                             }
                         }
@@ -1312,116 +1301,6 @@ fun ParchmentApp(
                                                     onNotify = { bannerNotification = it },
                                                     onClose = { isSettingsOpen = false }
                                                 )
-                                            } else if (appMode == AppMode.CODING) {
-                                                val profile = appState.profiles.firstOrNull()
-                                                val session = appState.sessions.firstOrNull()
-                                                AxiomCodingScreen(
-                                                    tasks = axiomTasks,
-                                                    storageAvailable = axiomStorageReady,
-                                                    profile = profile,
-                                                    session = session,
-                                                    storageDir = java.io.File(
-                                                        PlatformStorage.getAppStorageDirectoryPath()
-                                                    ),
-                                                    onNewTask = stableAction {
-                                                        axiomNewTaskTitle = ""
-                                                        showAxiomNewTask = true
-                                                    },
-                                                    onOpenTask = stableCallback { taskId ->
-                                                        axiomSelectedTaskId = taskId
-                                                        appProcessScope.launch {
-                                                            val moved = withContext(Dispatchers.IO) {
-                                                                runCatching {
-                                                                    AxiomCodingStore.setState(
-                                                                        java.io.File(
-                                                                            PlatformStorage
-                                                                                .getAppStorageDirectoryPath()
-                                                                        ),
-                                                                        taskId,
-                                                                        "PLANNING"
-                                                                    )
-                                                                }.getOrDefault(false)
-                                                            }
-                                                            if (moved) {
-                                                                axiomRefreshTick++
-                                                                // Run the real agent turn (model + tool loop)
-                                                                // and record the result via Rust.
-                                                                val storageDir = java.io.File(
-                                                                    PlatformStorage.getAppStorageDirectoryPath()
-                                                                )
-                                                                val session = appState.sessions.firstOrNull()
-                                                                val profile = appState.profiles.firstOrNull()
-                                                                if (session != null && profile != null) {
-                                                                    withContext(Dispatchers.IO) {
-                                                                        runCatching {
-                                                                            AxiomCodingStore.runAgentTurn(
-                                                                                storageDir = storageDir,
-                                                                                taskId = taskId,
-                                                                                subtaskId = taskId,
-                                                                                profile = profile,
-                                                                                session = session,
-                                                                                historyNodes = emptyList(),
-                                                                                prompt = "You are working on coding task $taskId. Plan and execute the work.",
-                                                                            )
-                                                                        }
-                                                                    }
-                                                                }
-                                                            }
-                                                        }
-                                                    },
-                                                    onDeleteTask = stableCallback { taskId ->
-                                                        appProcessScope.launch {
-                                                            val removed = withContext(Dispatchers.IO) {
-                                                                runCatching {
-                                                                    AxiomCodingStore.deleteTask(
-                                                                        java.io.File(
-                                                                            PlatformStorage
-                                                                                .getAppStorageDirectoryPath()
-                                                                        ),
-                                                                        taskId
-                                                                    )
-                                                                }.getOrDefault(false)
-                                                            }
-                                                            if (removed) {
-                                                                axiomRefreshTick++
-                                                            }
-                                                        }
-                                                    }
-                                                )
-                                                if (showAxiomNewTask) {
-                                                    AxiomNewTaskDialog(
-                                                        title = axiomNewTaskTitle,
-                                                        onTitleChange = stableCallback { axiomNewTaskTitle = it },
-                                                        onCreate = stableAction {
-                                                            val title = axiomNewTaskTitle.trim()
-                                                            if (title.isNotEmpty()) {
-                                                                appProcessScope.launch {
-                                                                    val created = withContext(Dispatchers.IO) {
-                                                                        runCatching {
-                                                                            AxiomCodingStore.createTask(
-                                                                                java.io.File(
-                                                                                    PlatformStorage
-                                                                                        .getAppStorageDirectoryPath()
-                                                                                ),
-                                                                                title = title,
-                                                                                description = "",
-                                                                                workspacePath = "",
-                                                                                ownerSessionId = activeSession.id
-                                                                            )
-                                                                        }.getOrNull()
-                                                                    }
-                                                                    showAxiomNewTask = false
-                                                                    axiomNewTaskTitle = ""
-                                                                    if (created != null) axiomRefreshTick++
-                                                                }
-                                                            }
-                                                        },
-                                                        onDismiss = stableAction {
-                                                            showAxiomNewTask = false
-                                                            axiomNewTaskTitle = ""
-                                                        }
-                                                    )
-                                                }
                                             } else {
                                                 ManuscriptViewport(
                                                     appState = appState,
@@ -1652,6 +1531,40 @@ fun ParchmentApp(
                                                     onJumpHandled = stableAction { pendingPinJump = null },
                                                     onTogglePinnedReply = stableCallback { nodeId -> togglePinnedReply(activeSession.id, nodeId) }
                                                 )
+                                                if (showAxiomNewTask && appMode == AppMode.CODING) {
+                                                    AxiomNewTaskDialog(
+                                                        title = axiomNewTaskTitle,
+                                                        onTitleChange = stableCallback { axiomNewTaskTitle = it },
+                                                        onCreate = stableAction {
+                                                            val title = axiomNewTaskTitle.trim()
+                                                            if (title.isNotEmpty()) {
+                                                                appProcessScope.launch {
+                                                                    val created = withContext(Dispatchers.IO) {
+                                                                        runCatching {
+                                                                            AxiomCodingStore.createTask(
+                                                                                java.io.File(
+                                                                                    PlatformStorage
+                                                                                        .getAppStorageDirectoryPath()
+                                                                                ),
+                                                                                title = title,
+                                                                                description = "",
+                                                                                workspacePath = "",
+                                                                                ownerSessionId = activeSession.id
+                                                                            )
+                                                                        }.getOrNull()
+                                                                    }
+                                                                    showAxiomNewTask = false
+                                                                    axiomNewTaskTitle = ""
+                                                                    if (created != null) axiomRefreshTick++
+                                                                }
+                                                            }
+                                                        },
+                                                        onDismiss = stableAction {
+                                                            showAxiomNewTask = false
+                                                            axiomNewTaskTitle = ""
+                                                        }
+                                                    )
+                                                }
                                             }
                                         }
                                     }
