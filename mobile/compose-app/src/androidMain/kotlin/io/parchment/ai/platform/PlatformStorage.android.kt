@@ -111,6 +111,55 @@ actual object PlatformStorage {
 
     actual fun deleteCodingTask(storageDir: File, taskId: String): Boolean = ParchmentNativeCore.deleteCodingTask(storageDir, taskId)
 
+    actual fun runTurn(
+        storageDir: File,
+        taskId: String,
+        subtaskId: String,
+        content: String,
+        toolCallsExecuted: Int,
+    ): String = ParchmentNativeCore.runTurn(storageDir, taskId, subtaskId, content, toolCallsExecuted)
+
+    // ── Workspace storage (file-based JSON under app files dir) ────────
+
+    private fun workspaceDir(): File {
+        val dir = AndroidPlatformHost.appContext?.filesDir
+            ?: return File(System.getProperty("java.io.tmpdir"), "axiom-workspaces")
+        val d = File(dir, "workspaces")
+        d.mkdirs()
+        return d
+    }
+
+    private fun projectGroupDir(): File {
+        val dir = AndroidPlatformHost.appContext?.filesDir
+            ?: return File(System.getProperty("java.io.tmpdir"), "axiom-project-groups")
+        val d = File(dir, "project_groups")
+        d.mkdirs()
+        return d
+    }
+
+    actual fun listWorkspaces(): List<String> = workspaceDir().listFiles()?.map { it.nameWithoutExtension } ?: emptyList()
+
+    actual fun loadWorkspaceJson(workspaceId: String): String? = runCatching { File(workspaceDir(), "$workspaceId.json").readText() }.getOrNull()
+
+    actual fun saveWorkspaceJson(workspaceId: String, json: String): Boolean = runCatching {
+        File(workspaceDir(), "$workspaceId.json").writeText(json)
+        true
+    }.getOrDefault(false)
+
+    actual fun deleteWorkspace(workspaceId: String): Boolean = File(workspaceDir(), "$workspaceId.json").delete()
+
+    actual fun listProjectGroups(): List<String> = projectGroupDir().listFiles()?.map { it.nameWithoutExtension } ?: emptyList()
+
+    actual fun loadProjectGroupJson(groupId: String): String? = runCatching { File(projectGroupDir(), "$groupId.json").readText() }.getOrNull()
+
+    actual fun saveProjectGroupJson(groupId: String, json: String): Boolean = runCatching {
+        File(projectGroupDir(), "$groupId.json").writeText(json)
+        true
+    }.getOrDefault(false)
+
+    @Suppress("DEAD_CODE")
+    actual fun deleteProjectGroup(groupId: String): Boolean = File(projectGroupDir(), "$groupId.json").delete()
+
     internal fun resolveLocalMediaFile(filePath: String): File? = mediaStore.resolve(filePath)
 
     actual fun saveGeneratedMediaFile(fileName: String, bytes: ByteArray, sessionId: String): String = mediaStore.save(fileName, bytes, sessionId)

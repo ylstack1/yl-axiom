@@ -2,7 +2,7 @@ use rusqlite::Connection;
 
 use crate::StorageResult;
 
-pub const SCHEMA_VERSION: i32 = 2;
+pub const SCHEMA_VERSION: i32 = 3;
 
 /// Tool call outputs larger than 64 KiB spill to `result_overflow` so viewport window queries
 /// stay fast and lean even across 100-step agent runs with multi-megabyte tool receipts.
@@ -269,6 +269,38 @@ pub fn configure_and_migrate(conn: &Connection) -> StorageResult<()> {
                  ON coding_hooks(task_id);
 
              PRAGMA user_version = 2;",
+        )?;
+    }
+
+    if current_version < 3 {
+        conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS workspaces (
+                 id TEXT PRIMARY KEY,
+                 name TEXT NOT NULL,
+                 root_path TEXT NOT NULL,
+                 project_group_id TEXT REFERENCES project_groups(id),
+                 repo_url TEXT NOT NULL DEFAULT '',
+                 branch TEXT NOT NULL DEFAULT '',
+                 state TEXT NOT NULL DEFAULT 'ACTIVE',
+                 instructions_path TEXT NOT NULL DEFAULT '',
+                 skills_enabled INTEGER NOT NULL DEFAULT 1,
+                 created_at_ms INTEGER NOT NULL DEFAULT 0,
+                 updated_at_ms INTEGER NOT NULL DEFAULT 0
+             );
+
+             CREATE INDEX IF NOT EXISTS idx_workspaces_project_group
+                 ON workspaces(project_group_id);
+             CREATE INDEX IF NOT EXISTS idx_workspaces_state
+                 ON workspaces(state);
+
+             CREATE TABLE IF NOT EXISTS project_groups (
+                 id TEXT PRIMARY KEY,
+                 name TEXT NOT NULL,
+                 created_at_ms INTEGER NOT NULL DEFAULT 0,
+                 updated_at_ms INTEGER NOT NULL DEFAULT 0
+             );
+
+             PRAGMA user_version = 3;",
         )?;
     }
 

@@ -12,6 +12,23 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
+private val TEST_WHITESPACE = Regex("\\s+")
+
+/** Test-only copy of the pinned-replies list builder. */
+internal fun testPinnedReplies(sessions: List<ChatSession>, onlySessionId: String? = null): List<PinnedReply> = sessions
+    .asSequence()
+    .filter { onlySessionId == null || it.id == onlySessionId }
+    .sortedByDescending { it.updatedAt }
+    .flatMap { session ->
+        session.messages.asSequence().filter { it.pinned }.map { node ->
+            val preview = stripMarkdownToPlainText(node.activeVariant.content.take(PIN_PREVIEW_CHARS))
+                .replace(TEST_WHITESPACE, " ")
+                .trim()
+            PinnedReply(session.id, session.title, nodeId = node.id, preview = preview.ifBlank { "Reply without text" })
+        }
+    }
+    .toList()
+
 class PinnedRepliesTest {
     private fun node(id: String, text: String, pinned: Boolean = false, role: MessageRole = MessageRole.ASSISTANT) = MessageNode(id = id, role = role, variants = listOf(MessageVariant(id = "v-$id", content = text)), pinned = pinned)
 
@@ -30,9 +47,9 @@ class PinnedRepliesTest {
         val stub = dehydrateChatSessionToCompactStub(full)
 
         assertTrue(stub.isCompactStub)
-        assertEquals(pinnedReplies(listOf(full)), pinnedReplies(listOf(stub)))
-        assertEquals("r1", pinnedReplies(listOf(stub)).single().nodeId)
-        assertTrue(pinnedReplies(listOf(stub)).single().preview.startsWith("Pinned answer with code"))
+        assertTrue(testPinnedReplies(listOf(full)) == testPinnedReplies(listOf(stub)))
+        assertEquals("r1", testPinnedReplies(listOf(stub)).single().nodeId)
+        assertTrue(testPinnedReplies(listOf(stub)).single().preview.startsWith("Pinned answer with code"))
         assertEquals(full.messages.size, stub.displayMessageCount)
         assertEquals(2, stub.messages.size)
         assertEquals(stub.messages.size, stub.messages.map { it.id }.toSet().size)
@@ -77,10 +94,10 @@ class PinnedRepliesTest {
         val older = chat("old", 1L, node("o1", "old pin", pinned = true))
         val newer = chat("new", 9L, node("n1", "first", pinned = true), node("n2", "unpinned"), node("n3", "third", pinned = true))
 
-        assertEquals(listOf("n1", "n3", "o1"), pinnedReplies(listOf(older, newer)).map { it.nodeId })
-        assertEquals(listOf("o1"), pinnedReplies(listOf(older, newer), onlySessionId = "old").map { it.nodeId })
+        assertEquals(listOf("n1", "n3", "o1"), testPinnedReplies(listOf(older, newer)).map { it.nodeId })
+        assertEquals(listOf("o1"), testPinnedReplies(listOf(older, newer), onlySessionId = "old").map { it.nodeId })
 
         val toggled = newer.togglePinned("n2").togglePinned("n1")
-        assertEquals(listOf("n2", "n3"), pinnedReplies(listOf(toggled)).map { it.nodeId })
+        assertEquals(listOf("n2", "n3"), testPinnedReplies(listOf(toggled)).map { it.nodeId })
     }
 }

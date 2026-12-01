@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.parchment.ai.harness.CodingTaskSummary
 import io.parchment.ai.model.AppStateSnapshot
 import io.parchment.ai.model.AssistantAgent
 import io.parchment.ai.model.ChatSession
@@ -60,7 +61,8 @@ internal fun ParchmentSidebar(
     onRegenerateSessionTitle: (String) -> Unit,
     onDeleteSession: (String) -> Unit,
     onDeleteAllTopicsForAssistant: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    codingTasks: List<CodingTaskSummary> = emptyList()
 ) {
     val p = LocalParchmentPalette.current
     var searchQuery by remember { mutableStateOf("") }
@@ -81,7 +83,7 @@ internal fun ParchmentSidebar(
                 onValueChange = { searchQuery = it },
                 placeholder = when (selectedTab) {
                     SidebarTab.ASSISTANTS -> Strings.searchAssistants
-                    SidebarTab.PINNED -> Strings.searchPinned
+                    SidebarTab.CODING -> Strings.searchChats
                     SidebarTab.TOPICS -> Strings.searchChats
                 },
                 minHeight = ControlHeight.compact,
@@ -107,7 +109,7 @@ internal fun ParchmentSidebar(
                 .padding(Space.s2),
             horizontalArrangement = Arrangement.spacedBy(Space.s4)
         ) {
-            listOf(SidebarTab.ASSISTANTS to Strings.assistants, SidebarTab.TOPICS to Strings.chats, SidebarTab.PINNED to Strings.pinned).forEach { (tab, label) ->
+            listOf(SidebarTab.ASSISTANTS to Strings.assistants, SidebarTab.TOPICS to Strings.chats, SidebarTab.CODING to Strings.axiomCoding).forEach { (tab, label) ->
                 val isSel = selectedTab == tab
                 val tabInteraction = remember { MutableInteractionSource() }
                 val tabHovered by tabInteraction.collectIsHoveredAsState()
@@ -150,8 +152,59 @@ internal fun ParchmentSidebar(
             }
         }
 
-        if (selectedTab == SidebarTab.PINNED) {
-            PinnedRepliesPanel(appState.sessions, activeSession.id, searchQuery, onOpenPinnedReply, onUnpinReply)
+        if (selectedTab == SidebarTab.CODING) {
+            if (codingTasks.isEmpty()) {
+                BasicText(
+                    text = Strings.axiomCodingEmptyTitle,
+                    style = p.uiLabelStyle.copy(fontWeight = FontWeight.Medium),
+                    modifier = Modifier.padding(Space.s8)
+                )
+                BasicText(
+                    text = Strings.axiomCodingEmptyBody,
+                    style = p.uiLabelStyle.copy(color = p.mutedInk),
+                    modifier = Modifier.padding(Space.s8)
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(Space.s8)
+                ) {
+                    itemsIndexed(codingTasks, key = { _, t -> t.id }, contentType = { _, _ -> "coding-task" }) { _, task ->
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = Space.s8),
+                            verticalArrangement = Arrangement.spacedBy(Space.s4)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                BasicText(
+                                    text = task.title,
+                                    style = p.uiBodyStyle.copy(fontWeight = FontWeight.Medium),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                BasicText(
+                                    text = task.stateLabel(),
+                                    style = p.uiLabelStyle.copy(color = p.mutedInk, fontSize = 11.sp),
+                                    maxLines = 1
+                                )
+                            }
+                            if (task.description.isNotBlank()) {
+                                BasicText(
+                                    text = task.description,
+                                    style = p.uiBodyStyle.copy(color = p.narrationInk),
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         } else if (selectedTab == SidebarTab.ASSISTANTS) {
             val filteredAssistants = remember(appState.assistants, searchQuery) {
                 val q = searchQuery.trim()
