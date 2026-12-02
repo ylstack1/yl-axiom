@@ -106,6 +106,9 @@ kotlin {
                 // JGit - pure Java git implementation (works on Android + desktop, no system git needed)
                 implementation(libs.jgit.core)
                 implementation(libs.jsch)
+
+                // OkHttp - simple HTTP client for GitHub OAuth device flow
+                implementation(libs.okhttp)
             }
         }
 

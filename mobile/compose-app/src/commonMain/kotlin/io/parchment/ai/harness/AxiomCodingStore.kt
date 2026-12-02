@@ -8,6 +8,9 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import okhttp3.FormBody
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import java.io.File
 
 /**
@@ -298,4 +301,159 @@ object AxiomCodingGitCredentialStore {
     fun testCredential(url: String, credential: GitCredential?): Boolean = runCatching {
         PlatformStorage.testGitCredential(url, credential)
     }.getOrDefault(false)
+}
+
+// ── GitHub OAuth Device Flow ─────────────────────────────────────
+
+/** GitHub OAuth app configuration. Set via Settings → GitHub Connection. */
+@Serializable
+data class GitHubOAuthConfig(
+    val clientId: String = "",
+    val clientSecret: String = "", // optional; device flow works without it for public apps
+    val redirectUri: String = "https://localhost:19876/callback",
+    /** Recommended scopes for YL Axiom coding agent. */
+    val recommendedScopes: List<String> = listOf("repo", "workflow", "read:user", "user:email"),
+    val createdAtMs: Long = System.currentTimeMillis(),
+    val updatedAtMs: Long = System.currentTimeMillis(),
+)
+
+/** Result of step 1 of device flow: device code + user code + verification URL. */
+@Serializable
+data class GitHubDeviceCode(
+    val deviceCode: String,
+    val userCode: String,
+    val verificationUri: String,
+    val verificationUriComplete: String,
+    val expiresIn: Int, // seconds
+    val interval: Int, // seconds between polls
+)
+
+/** Result of step 3: access token response from GitHub. */
+@Serializable
+data class GitHubTokenResponse(
+    val access_token: String,
+    val token_type: String = "bearer",
+    val scope: String = "",
+    val refresh_token: String? = null,
+)
+
+/** State of a device flow in progress. */
+@Serializable
+data class GitHubDeviceFlowState(
+    val deviceCode: String,
+    val userCode: String,
+    val verificationUri: String,
+    val verificationUriComplete: String,
+    val expiresAtMs: Long,
+    val intervalMs: Long,
+    val startedAtMs: Long = System.currentTimeMillis(),
+)
+
+/** Thin Kotlin access to GitHub OAuth device flow using OkHttp. */
+@Suppress("DEAD_CODE")
+object GitHubOAuthService {
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+        prettyPrint = false
+    }
+    private val client = OkHttpClient()
+
+    private const val DEVICE_CODE_URL = "https://github.com/login/device/code"
+    private const val TOKEN_URL = "https://github.com/login/oauth/access_token"
+
+    /** Step 1: request a device code from GitHub. Returns [GitHubDeviceCode] or null on failure. */
+    suspend fun requestDeviceCode(config: GitHubOAuthConfig, scopes: List<String>): GitHubDeviceCode? = runCatching {
+        val form = FormBody.Builder()
+            .add("client_id", config.clientId)
+            .add("scope", scopes.joinToString(","))
+            .build()
+        val request = Request.Builder()
+            .url(DEVICE_CODE_URL)
+            .post(form)
+            .header("Accept", "application/json")
+            .build()
+        val response = client.newCall(request).execute()
+        val body = response.body?.string() ?: return@runCatching null
+        json.decodeFromString<GitHubDeviceCode>(body)
+    }.getOrNull()
+
+    /** Step 3: poll GitHub for the access token. Returns [GitHubTokenResponse] or null. */
+    suspend fun pollForToken(
+        config: GitHubOAuthConfig,
+        deviceCode: String,
+    ): GitHubTokenResponse? = runCatching {
+        val form = FormBody.Builder()
+            .add("client_id", config.clientId)
+            .add("device_code", deviceCode)
+            .add("grant_type", "urn:ietf:params:oauth:grant-type:device_code")
+        config.clientSecret.takeIf { it.isNotEmpty() }?.let { form.add("client_secret", it) }
+        val request = Request.Builder()
+            .url(TOKEN_URL)
+            .post(form.build())
+            .header("Accept", "application/json")
+            .build()
+        val response = client.newCall(request).execute()
+        val body = response.body?.string() ?: return@runCatching null
+        json.decodeFromString<GitHubTokenResponse>(body)
+    }.getOrNull()
+
+    /** Convert a GitHub access token into a [GitHttpsCredential] for use with git clone. */
+    fun credentialFromToken(
+        token: String,
+        username: String = "git",
+        credentialName: String = "GitHub OAuth",
+    ): GitHttpsCredential = GitHttpsCredential(
+        id = "gh-oauth-${System.currentTimeMillis()}",
+        name = credentialName,
+        username = username,
+        token = token,
+    )
+}
+
+// ── GitHub OAuth settings store ──────────────────────────────────
+
+/** Persisted GitHub OAuth configuration. */
+@Suppress("DEAD_CODE")
+object GitHubOAuthSettingsStore {
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+        prettyPrint = false
+    }
+
+    /** Load saved OAuth config, or default empty config. */
+    fun loadConfig(): GitHubOAuthConfig {
+        val raw = PlatformStorage.loadGitCredentialJson("github-oauth-config") ?: return GitHubOAuthConfig()
+        return runCatching { json.decodeFromString<GitHubOAuthConfig>(raw) }.getOrNull() ?: GitHubOAuthConfig()
+    }
+
+    /** Save OAuth config. Returns true on success. */
+    fun saveConfig(config: GitHubOAuthConfig): Boolean {
+        val now = System.currentTimeMillis()
+        val updated = config.copy(updatedAtMs = now)
+        val raw = runCatching { json.encodeToString(updated) }.getOrNull() ?: return false
+        return PlatformStorage.saveGitCredentialJson("github-oauth-config", raw)
+    }
+
+    /** Load the active GitHub OAuth access token credential, if any. */
+    fun loadGitHubCredential(): GitHttpsCredential? {
+        val ids = PlatformStorage.listGitCredentials()
+        return ids.mapNotNull { id ->
+            val raw = PlatformStorage.loadGitCredentialJson(id) ?: return@mapNotNull null
+            decodeCredential(raw)
+        }.filterIsInstance<GitHttpsCredential>()
+            .firstOrNull { it.name.startsWith("GitHub OAuth") }
+    }
+
+    private fun decodeCredential(raw: String): GitCredential? = runCatching {
+        val elem = json.parseToJsonElement(raw)
+        if (elem !is JsonObject) return@runCatching null
+        val kind = (elem["kind"] as? JsonPrimitive)?.content
+        when (kind) {
+            "https" -> json.decodeFromString<GitHttpsCredential>(raw)
+            "ssh" -> json.decodeFromString<GitSshCredential>(raw)
+            else -> null
+        }
+    }.getOrNull()
 }
