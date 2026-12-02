@@ -21,6 +21,7 @@ Waiting on a measurement:
 
 - [x] U-201 Sidebar workspace picker - list workspaces grouped by project, active/archived states
 - [x] U-202 Clone-from-git dialog - JGit embedded git with HTTPS credential support (username + PAT/password)
+- [x] U-211 GitHub OAuth device flow - client ID/secret, device code + browser approval, scope recommendations (repo, workflow, read:user, user:email), PAT fallback
 - [ ] U-203 New workspace dialog - name, folder path, project group, skills toggle
 - [ ] U-204 Coding chat screen - ManuscriptViewport with agent tools, per-workspace persistent context
 - [ ] U-205 System skills library - markdown skills per workspace, load on demand
@@ -29,7 +30,6 @@ Waiting on a measurement:
 - [ ] U-208 Build & Test dashboard - save commands, watch output, pass/fail per workspace
 - [ ] U-209 Android shell access - Shizuku / Wireless ADB / root opt-in, app-uid fallback
 - [ ] U-210 GitHub import - browse repos, clone into private workspace, commit & push
-- [ ] U-211 Git credential settings - add/edit/delete HTTPS credentials, test connection, per-workspace credential selection
 
 ## Known gaps
 
