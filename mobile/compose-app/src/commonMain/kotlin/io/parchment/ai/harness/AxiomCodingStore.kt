@@ -3,8 +3,11 @@
 package io.parchment.ai.harness
 
 import io.parchment.ai.platform.PlatformStorage
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
 
 /**
@@ -205,4 +208,94 @@ object AxiomCodingWorkspaceStore {
         val raw = runCatching { json.encodeToString(updated) }.getOrNull() ?: return false
         return PlatformStorage.saveProjectGroupJson(groupId, raw)
     }
+}
+
+/** Git credential kind: HTTPS username/token or SSH private key. */
+@Serializable
+sealed interface GitCredential {
+    val id: String
+    val name: String
+    val createdAtMs: Long
+    val updatedAtMs: Long
+}
+
+@Serializable
+@SerialName("https")
+data class GitHttpsCredential(
+    override val id: String,
+    override val name: String,
+    val username: String,
+    /** Personal access token or password. Stored encrypted on disk. */
+    val token: String,
+    override val createdAtMs: Long = System.currentTimeMillis(),
+    override val updatedAtMs: Long = System.currentTimeMillis(),
+) : GitCredential
+
+@Serializable
+@SerialName("ssh")
+data class GitSshCredential(
+    override val id: String,
+    override val name: String,
+    /** Path to the private key file on the device. */
+    val privateKeyPath: String,
+    /** Optional passphrase for the private key. */
+    val passphrase: String? = null,
+    override val createdAtMs: Long = System.currentTimeMillis(),
+    override val updatedAtMs: Long = System.currentTimeMillis(),
+) : GitCredential
+
+/** Thin Kotlin access to the git credential store. Credentials are stored encrypted on disk. */
+@Suppress("DEAD_CODE")
+object AxiomCodingGitCredentialStore {
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+        prettyPrint = false
+    }
+
+    /** All saved credentials. */
+    fun listCredentials(): List<GitCredential> {
+        val ids = PlatformStorage.listGitCredentials()
+        return ids.mapNotNull { id ->
+            val raw = PlatformStorage.loadGitCredentialJson(id) ?: return@mapNotNull null
+            decodeCredential(raw)
+        }
+    }
+
+    private fun decodeCredential(raw: String): GitCredential? = runCatching {
+        val elem = json.parseToJsonElement(raw)
+        if (elem !is JsonObject) return@runCatching null
+        val kind = (elem["kind"] as? JsonPrimitive)?.content
+        when (kind) {
+            "https" -> json.decodeFromString<GitHttpsCredential>(raw)
+            "ssh" -> json.decodeFromString<GitSshCredential>(raw)
+            else -> null
+        }
+    }.getOrNull()
+
+    /** Save a credential. Returns the saved credential or null on failure. */
+    fun saveCredential(credential: GitCredential): GitCredential? {
+        val now = System.currentTimeMillis()
+        val updated = when (credential) {
+            is GitHttpsCredential -> credential.copy(updatedAtMs = now)
+            is GitSshCredential -> credential.copy(updatedAtMs = now)
+        }
+        val raw = runCatching { json.encodeToString(updated) }.getOrNull() ?: return null
+        val saved = PlatformStorage.saveGitCredentialJson(updated.id, raw)
+        return if (saved) updated else null
+    }
+
+    /** Load a credential by id. */
+    fun loadCredential(credentialId: String): GitCredential? {
+        val raw = PlatformStorage.loadGitCredentialJson(credentialId) ?: return null
+        return decodeCredential(raw)
+    }
+
+    /** Delete a credential by id. */
+    fun deleteCredential(credentialId: String): Boolean = PlatformStorage.deleteGitCredential(credentialId)
+
+    /** Test a credential against a repo URL (lists remote refs without cloning). */
+    fun testCredential(url: String, credential: GitCredential?): Boolean = runCatching {
+        PlatformStorage.testGitCredential(url, credential)
+    }.getOrDefault(false)
 }

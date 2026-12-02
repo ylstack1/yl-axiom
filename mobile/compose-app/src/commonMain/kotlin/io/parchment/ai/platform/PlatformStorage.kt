@@ -1,6 +1,7 @@
 package io.parchment.ai.platform
 
 import androidx.compose.ui.graphics.ImageBitmap
+import io.parchment.ai.harness.GitCredential
 import io.parchment.ai.model.StoredAppFileItem
 import java.io.File
 
@@ -92,11 +93,21 @@ expect object PlatformStorage {
     fun trimMemoryCaches()
     fun openOrPlayMedia(localFilePathOrUrl: String)
 
-    // ── Git clone ────────────────────────────────────────────────────
+    // ── Git clone ────────────────────────────────────────────////////
 
-    /** Returns true if the `git` binary is available on this device. */
+    /** Returns true if git operations are available on this device (JGit bundled). */
     fun isGitAvailable(): Boolean
 
-    /** Clones a git repository to [targetDir]. Returns true on success. */
-    fun cloneGitRepository(url: String, branch: String?, targetDir: String): Boolean
+    /** Clones a git repository to [targetDir] with optional [credential]. Returns true on success. */
+    fun cloneGitRepository(url: String, branch: String?, targetDir: String, credential: GitCredential?): Boolean
+
+    // ── Git credential storage ─────────────────────────────────────
+
+    fun listGitCredentials(): List<String>
+    fun loadGitCredentialJson(credentialId: String): String?
+    fun saveGitCredentialJson(credentialId: String, json: String): Boolean
+    fun deleteGitCredential(credentialId: String): Boolean
+
+    /** Test a credential against a repo URL without cloning. Returns true if access works. */
+    fun testGitCredential(url: String, credential: GitCredential?): Boolean
 }

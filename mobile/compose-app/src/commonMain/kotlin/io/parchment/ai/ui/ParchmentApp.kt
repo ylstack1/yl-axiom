@@ -1607,7 +1607,8 @@ fun ParchmentApp(
                                                                         PlatformStorage.cloneGitRepository(
                                                                             axiomCloneUrl,
                                                                             axiomCloneBranch.takeIf { it.isNotBlank() },
-                                                                            axiomClonePath
+                                                                            axiomClonePath,
+                                                                            null // no credential yet; credential picker comes next
                                                                         )
                                                                     }
                                                                 }

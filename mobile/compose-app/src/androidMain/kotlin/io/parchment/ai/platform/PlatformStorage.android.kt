@@ -6,7 +6,12 @@ import android.net.Uri
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import io.parchment.ai.ParchmentFileProvider
+import io.parchment.ai.harness.GitCredential
+import io.parchment.ai.harness.GitHttpsCredential
 import io.parchment.ai.model.StoredAppFileItem
+import org.eclipse.jgit.api.Git
+import org.eclipse.jgit.api.LsRemoteCommand
+import org.eclipse.jgit.transport.UsernamePasswordCredentialsProvider
 import java.io.File
 
 actual object PlatformStorage {
@@ -222,25 +227,56 @@ actual object PlatformStorage {
         }
     }
 
-    // ── Git clone ────────────────────────────────────────────────────
+    // ── Git clone (JGit, no system git required) ─────────────────────
 
-    actual fun isGitAvailable(): Boolean = runCatching {
-        ProcessBuilder("git", "--version").start().waitFor(5, java.util.concurrent.TimeUnit.SECONDS)
-    }.getOrDefault(false)
+    actual fun isGitAvailable(): Boolean = true
 
-    actual fun cloneGitRepository(url: String, branch: String?, targetDir: String): Boolean = runCatching {
-        if (!isGitAvailable()) return false
+    actual fun cloneGitRepository(url: String, branch: String?, targetDir: String, credential: GitCredential?): Boolean = runCatching {
         val targetFile = File(targetDir)
         targetFile.parentFile.mkdirs()
-        val cmd = mutableListOf<String>("git", "clone")
-        branch?.let { cmd.addAll(listOf("-b", it)) }
-        cmd.add(url)
-        cmd.add(targetDir)
-        val process = ProcessBuilder(*cmd.toTypedArray())
-            .directory(targetFile.parentFile)
-            .redirectErrorStream(true)
-            .start()
-        val success = process.waitFor(300, java.util.concurrent.TimeUnit.SECONDS)
-        success && process.exitValue() == 0
+        val cloneCommand: org.eclipse.jgit.api.CloneCommand = Git.cloneRepository()
+            .setURI(url)
+            .setDirectory(targetFile)
+        branch?.let { cloneCommand.setBranch(it) }
+
+        // Configure HTTPS credentials
+        if (credential is GitHttpsCredential) {
+            cloneCommand.setCredentialsProvider(
+                UsernamePasswordCredentialsProvider(credential.username, credential.token)
+            )
+        }
+
+        cloneCommand.call()
+        true
+    }.getOrDefault(false)
+
+    // ── Git credential storage (file-based JSON under app files dir) ────
+
+    private val gitCredentialDir by lazy {
+        val d = File(AndroidPlatformHost.appContext?.filesDir ?: File(System.getProperty("java.io.tmpdir")), "git_credentials")
+        d.mkdirs()
+        d
+    }
+
+    actual fun listGitCredentials(): List<String> = gitCredentialDir.listFiles()?.map { it.nameWithoutExtension } ?: emptyList()
+
+    actual fun loadGitCredentialJson(credentialId: String): String? = runCatching { File(gitCredentialDir, "$credentialId.json").readText() }.getOrNull()
+
+    actual fun saveGitCredentialJson(credentialId: String, json: String): Boolean = runCatching {
+        File(gitCredentialDir, "$credentialId.json").writeText(json)
+        true
+    }.getOrDefault(false)
+
+    actual fun deleteGitCredential(credentialId: String): Boolean = File(gitCredentialDir, "$credentialId.json").delete()
+
+    actual fun testGitCredential(url: String, credential: GitCredential?): Boolean = runCatching {
+        if (credential == null || credential !is GitHttpsCredential) return false
+        val ls: LsRemoteCommand = Git.lsRemoteRepository()
+            .setRemote(url)
+            .setHeads(false)
+            .setTags(false)
+        ls.setCredentialsProvider(UsernamePasswordCredentialsProvider(credential.username, credential.token))
+        ls.call()
+        true
     }.getOrDefault(false)
 }

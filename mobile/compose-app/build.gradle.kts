@@ -102,6 +102,10 @@ kotlin {
                 implementation(libs.ktor.client.core)
                 implementation(libs.ktor.client.content.negotiation)
                 implementation(libs.ktor.serialization.kotlinx.json)
+
+                // JGit - pure Java git implementation (works on Android + desktop, no system git needed)
+                implementation(libs.jgit.core)
+                implementation(libs.jsch)
             }
         }
 
