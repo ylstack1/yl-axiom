@@ -20,6 +20,7 @@
 ## What currently works (verified from source)
 - Full YL Axiom v3.1.1 codebase: 8 Rust crates + Kotlin Multiplatform/Compose Android app + Windows GPUI desktop.
 - Assistant and Chat fully functional: provider protocols (Gemini/OpenAI/Anthropic/Custom), 21 built-in tools, MCP, subagents (max 4), ToolApprovalBroker, WorkspacePathGuard, SSRF transport, Skills, SQLite WAL + FTS5 storage, non-destructive v2 migration, archive import/export.
+- Coding UI (U-201/U-202/U-203/U-211 complete) on feat/axiom-coding-ui: sidebar CODING tab with collapsible workspace groups, session list per workspace, plus button per workspace, clone-from-git + new-workspace side-by-side buttons, auto session title from first message, session rename/remove with confirmation, project group display in chat list. ChatSession has projectGroupId field. Debug APK builds and installs via adb on Redmi Note 13 pro 5g.
 - Windows GPUI desktop shell (native, multi-tab, streaming, 3.5 s checkpoints, one-use approval broker).
 - Android Compose app with shared Rust core via zero-JNA JNI (slim 1.85 MB arm64-v8a .so).
 - Build/CI: cargo xtask, Gradle, GitHub Actions (build-installers, codeql, quality-signals, release-please).
@@ -126,3 +127,4 @@
 ## Change log
 - 2026-11-20 (initial): full discovery, 15 planning documents, Phase 0 complete.
 - 2026-11-20 (research update): added Decisions 9-15 (TDD, hooks, context engineering, code intelligence, sandbox-is-a-tool, A2A watch, tool profiles), Decision 6 expanded (aacode-rs ideas list), Decision 6b (fastshell optional Android backend), Phase 4b/5b, tasks T-015/T-016 + Phase 4b/5b/9 additions, risks R-5/R-6, 2026 threat model and research basis.
+- 2026-12-02 (U-203 complete): Coding UI sidebar on feat/axiom-coding-ui - collapsible workspace groups, per-workspace session list, rename/remove sessions, side-by-side clone/new buttons, auto title from first message, projectGroupId on ChatSession. Commit 1757e78 on feat/axiom-coding-ui.

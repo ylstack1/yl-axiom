@@ -94,7 +94,7 @@ Statuses: NOT_STARTED | IN_PROGRESS | BLOCKED | NEEDS_REVIEW | VERIFIED_COMPLETE
 
 ## Phase 9 — Windows and Android integration and capability parity
 - T-901 Windows GPUI Coding UI — NOT_STARTED
-- T-902 Android Compose Coding UI — PARTIAL (basic task list screen only, not a coding environment)
+- T-902 Android Compose Coding UI — PARTIAL (workspace sidebar, session management, clone/new-workspace dialogs complete; coding chat screen pending)
 - T-903 Native file dialogs — NOT_STARTED
 - T-904 Optional android-shell-fastshell backend — NOT_STARTED
 - T-905 Bridge fastshell exit_code/PERMISSION_NEEDED — NOT_STARTED
