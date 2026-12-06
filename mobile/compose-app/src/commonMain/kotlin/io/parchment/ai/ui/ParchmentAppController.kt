@@ -1591,6 +1591,8 @@ internal class ParchmentAppController(
     fun createNewTopicForAssistant(assistant: AssistantAgent, openInNewTab: Boolean = true, projectGroupId: String? = null, workspacePath: String? = null) {
         flushPendingDraftForActiveSession()
         // Reuse an open, untouched "New Chat" tab for this assistant instead of adding another blank one.
+        // BUT: never reuse an existing tab when creating a session for a specific workspace
+        // (clicking "+" on a project folder should always create a fresh session in that workspace)
         val existingEmptyOpenTab = appState.sessions.find { s ->
             s.id in openTabIds &&
                 s.assistantId == assistant.id &&
@@ -1598,22 +1600,11 @@ internal class ParchmentAppController(
                 s.title == "New Chat" &&
                 s.draftInput.isBlank()
         }
-        if (existingEmptyOpenTab != null && existingEmptyOpenTab.id != activeSession.id) {
-            // Associate the reused empty tab with the workspace if provided
-            var updatedTab = existingEmptyOpenTab
-            if (projectGroupId != null || workspacePath != null) {
-                updatedTab = existingEmptyOpenTab.copy(
-                    projectGroupId = projectGroupId,
-                    workspacePath = workspacePath.orEmpty()
-                )
-            }
+        if (existingEmptyOpenTab != null && existingEmptyOpenTab.id != activeSession.id && projectGroupId == null && workspacePath == null) {
             persist(
                 appState.copy(
                     activeAssistantId = assistant.id,
-                    activeSessionId = updatedTab.id,
-                    sessions = appState.sessions.map { s ->
-                        if (s.id == existingEmptyOpenTab.id) updatedTab else s
-                    }
+                    activeSessionId = existingEmptyOpenTab.id,
                 ),
                 immediateFlush = true
             )
