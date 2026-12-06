@@ -176,19 +176,19 @@ internal fun ParchmentSidebar(
 
             // Group sessions by workspace
             val wsSessionsMap = mutableMapOf<String, MutableList<ChatSession>>()
-            val unassignedSessions = mutableListOf<ChatSession>()
+            val defaultSessions = mutableListOf<ChatSession>()
             sessions.forEach { sess ->
-                val wsId = sessions.firstOrNull { s ->
-                    s.workspacePath.isNotBlank() && s.workspacePath == sess.workspacePath
-                }?.id
-                if (wsId != null && sess.workspacePath.isNotBlank()) {
-                    (wsSessionsMap[wsId] ?: mutableListOf<ChatSession>()).add(sess)
-                } else if (sess.workspacePath.isBlank() && sess.projectGroupId == null) {
-                    unassignedSessions.add(sess)
+                val ws = workspaces.find { w ->
+                    sess.workspacePath.isNotBlank() && sess.workspacePath == w.rootPath
+                } ?: workspaces.find { w -> sess.projectGroupId == w.projectGroupId }
+                if (ws != null && (sess.workspacePath.isNotBlank() || sess.projectGroupId != null)) {
+                    (wsSessionsMap[ws.id] ?: mutableListOf<ChatSession>()).add(sess)
+                } else {
+                    defaultSessions.add(sess)
                 }
             }
 
-            if (workspaces.isEmpty() && unassignedSessions.isEmpty()) {
+            if (workspaces.isEmpty() && defaultSessions.isEmpty()) {
                 BasicText(
                     text = Strings.axiomCodingEmptyTitle,
                     style = p.uiLabelStyle.copy(fontWeight = FontWeight.Medium),
@@ -204,78 +204,65 @@ internal fun ParchmentSidebar(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(Space.s10)
                 ) {
-                    // Workspaces as collapsible folders with sessions underneath
-                    if (workspaces.isNotEmpty()) {
-                        workspaces.forEach { ws ->
-                            val wsSessions = wsSessionsMap[ws.id] ?: emptyList()
-                            val collapsed by remember(ws.id) {
-                                derivedStateOf { workspaceCollapse[ws.id] == true }
-                            }
-                            Column(
+                    // Default Workspace folder - sessions without project assignment
+                    if (defaultSessions.isNotEmpty()) {
+                        val defaultCollapsed by remember("default-workspace") {
+                            derivedStateOf { workspaceCollapse["default"] == true }
+                        }
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = Space.s8)
+                                .background(p.cardBg.copy(alpha = 0.5f))
+                                .clip(RoundedCornerShape(Radius.r8))
+                                .padding(vertical = Space.s6, horizontal = Space.s8),
+                            verticalArrangement = Arrangement.spacedBy(Space.s4)
+                        ) {
+                            Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = Space.s8)
-                                    .background(p.cardBg.copy(alpha = 0.5f))
-                                    .clip(RoundedCornerShape(Radius.r8))
-                                    .padding(vertical = Space.s6, horizontal = Space.s8),
-                                verticalArrangement = Arrangement.spacedBy(Space.s4)
+                                    .kissClickable(
+                                        pressScale = 0.98f,
+                                        onClick = {
+                                            workspaceCollapse = workspaceCollapse + ("default" to !defaultCollapsed)
+                                        }
+                                    )
+                                    .clip(RoundedCornerShape(Radius.r8)),
+                                horizontalArrangement = Arrangement.spacedBy(Space.s4),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                // Workspace header - clickable to collapse/expand
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .kissClickable(
-                                            pressScale = 0.98f,
-                                            onClick = {
-                                                workspaceCollapse = workspaceCollapse + (ws.id to !collapsed)
-                                            }
-                                        )
-                                        .clip(RoundedCornerShape(Radius.r8)),
-                                    horizontalArrangement = Arrangement.spacedBy(Space.s4),
-                                    verticalAlignment = Alignment.CenterVertically
+                                KissVectorIcon(
+                                    icon = if (defaultCollapsed) KissIcon.CHEVRON_RIGHT else KissIcon.CHEVRON_DOWN,
+                                    tint = p.accent,
+                                    size = IconSize.sm
+                                )
+                                KissVectorIcon(icon = KissIcon.FOLDER, tint = p.accent, size = IconSize.sm)
+                                BasicText(
+                                    text = Strings.axiomCodingWorkspace,
+                                    style = p.uiBodyStyle.copy(fontWeight = FontWeight.SemiBold),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                SepiaButton(
+                                    text = "+",
+                                    contentDescription = Strings.axiomCodingNewSession,
+                                    compact = true,
+                                    style = SepiaButtonStyle.GHOST,
+                                    onClick = { onNewTopic() }
+                                )
+                            }
+                            if (!defaultCollapsed) {
+                                BasicText(
+                                    text = Strings.axiomCodingSessions,
+                                    style = p.uiLabelStyle.copy(fontWeight = FontWeight.Medium, fontSize = 11.sp),
+                                    modifier = Modifier.padding(top = Space.s6, start = Space.s24)
+                                )
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(Space.s2)
                                 ) {
-                                    KissVectorIcon(
-                                        icon = if (collapsed) KissIcon.CHEVRON_RIGHT else KissIcon.CHEVRON_DOWN,
-                                        tint = p.accent,
-                                        size = IconSize.sm
-                                    )
-                                    KissVectorIcon(icon = KissIcon.FOLDER, tint = p.accent, size = IconSize.sm)
-                                    BasicText(
-                                        text = ws.name,
-                                        style = p.uiBodyStyle.copy(fontWeight = FontWeight.SemiBold),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    SepiaButton(
-                                        text = "+",
-                                        contentDescription = Strings.axiomCodingNewSession,
-                                        compact = true,
-                                        style = SepiaButtonStyle.GHOST,
-                                        onClick = { onCreateWorkspaceSession(ws.id) }
-                                    )
-                                }
-                                if (ws.rootPath.isNotBlank()) {
-                                    BasicText(
-                                        text = ws.rootPath,
-                                        style = p.uiLabelStyle.copy(color = p.narrationInk, fontSize = 11.sp),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.padding(start = Space.s24)
-                                    )
-                                }
-                                if (ws.repoUrl?.isNotBlank() == true) {
-                                    BasicText(
-                                        text = ws.repoUrl.orEmpty(),
-                                        style = p.uiLabelStyle.copy(color = p.accent, fontSize = 11.sp),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.padding(start = Space.s24)
-                                    )
-                                }
-                                // Sessions underneath workspace - collapsible
-                                if (!collapsed && wsSessions.isNotEmpty()) {
-                                    wsSessions.forEach { sess ->
+                                    defaultSessions.forEach { sess ->
                                         val selected = sess.id == activeSession.id
                                         Row(
                                             modifier = Modifier
@@ -338,96 +325,131 @@ internal fun ParchmentSidebar(
                         }
                     }
 
-                    // Sessions not assigned to any workspace - shown at top level (default/root)
-                    if (unassignedSessions.isNotEmpty()) {
+                    // Project workspaces - sessions nested underneath
+                    workspaces.forEach { ws ->
+                        val wsSessions = wsSessionsMap[ws.id] ?: emptyList()
+                        val collapsed by remember(ws.id) {
+                            derivedStateOf { workspaceCollapse[ws.id] == true }
+                        }
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = Space.s8)
-                                .background(p.cardBg.copy(alpha = 0.3f))
+                                .background(p.cardBg.copy(alpha = 0.5f))
                                 .clip(RoundedCornerShape(Radius.r8))
                                 .padding(vertical = Space.s6, horizontal = Space.s8),
                             verticalArrangement = Arrangement.spacedBy(Space.s4)
                         ) {
+                            // Workspace header - clickable to collapse/expand
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .kissClickable(
+                                        pressScale = 0.98f,
+                                        onClick = {
+                                            workspaceCollapse = workspaceCollapse + (ws.id to !collapsed)
+                                        }
+                                    )
+                                    .clip(RoundedCornerShape(Radius.r8)),
+                                horizontalArrangement = Arrangement.spacedBy(Space.s4),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(
-                                    modifier = Modifier.weight(1f),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(Space.s4)
-                                ) {
-                                    KissVectorIcon(icon = KissIcon.MESSAGE_CIRCLE, tint = p.mutedInk, size = IconSize.sm)
-                                    BasicText(
-                                        text = Strings.axiomCodingWorkspaceSessions,
-                                        style = p.uiBodyStyle.copy(fontWeight = FontWeight.SemiBold),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
+                                KissVectorIcon(
+                                    icon = if (collapsed) KissIcon.CHEVRON_RIGHT else KissIcon.CHEVRON_DOWN,
+                                    tint = p.accent,
+                                    size = IconSize.sm
+                                )
+                                KissVectorIcon(icon = KissIcon.FOLDER, tint = p.accent, size = IconSize.sm)
+                                BasicText(
+                                    text = ws.name,
+                                    style = p.uiBodyStyle.copy(fontWeight = FontWeight.SemiBold),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
                                 SepiaButton(
-                                    text = Strings.axiomCodingNewSession,
+                                    text = "+",
                                     contentDescription = Strings.axiomCodingNewSession,
                                     compact = true,
                                     style = SepiaButtonStyle.GHOST,
-                                    onClick = { onNewTopic() }
+                                    onClick = { onCreateWorkspaceSession(ws.id) }
                                 )
                             }
-                            unassignedSessions.forEach { sess ->
-                                val selected = sess.id == activeSession.id
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .kissClickable(
-                                            pressScale = 0.96f,
-                                            onClick = { onSelectSession(sess.id) }
-                                        )
-                                        .clip(RoundedCornerShape(Radius.r6))
-                                        .background(
-                                            if (selected) p.cardBg.copy(alpha = 0.8f)
-                                            else Color.Transparent
-                                        )
-                                        .padding(horizontal = Space.s6, vertical = Space.s4),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(Space.s4)
-                                ) {
-                                    KissVectorIcon(icon = KissIcon.MESSAGE_CIRCLE, tint = p.mutedInk, size = IconSize.sm)
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        BasicText(
-                                            text = sess.title,
-                                            style = p.uiBodyStyle.copy(fontSize = 12.sp),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        if (sess.updatedAt > 0L) {
+                            if (ws.rootPath.isNotBlank()) {
+                                BasicText(
+                                    text = ws.rootPath,
+                                    style = p.uiLabelStyle.copy(color = p.narrationInk, fontSize = 11.sp),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(start = Space.s24)
+                                )
+                            }
+                            if (ws.repoUrl?.isNotBlank() == true) {
+                                BasicText(
+                                    text = ws.repoUrl.orEmpty(),
+                                    style = p.uiLabelStyle.copy(color = p.accent, fontSize = 11.sp),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(start = Space.s24)
+                                )
+                            }
+                            // Sessions underneath workspace - collapsible
+                            if (!collapsed && wsSessions.isNotEmpty()) {
+                                wsSessions.forEach { sess ->
+                                    val selected = sess.id == activeSession.id
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(start = Space.s16, end = Space.s8)
+                                            .kissClickable(
+                                                pressScale = 0.96f,
+                                                onClick = { onSelectSession(sess.id) }
+                                            )
+                                            .clip(RoundedCornerShape(Radius.r6))
+                                            .background(
+                                                if (selected) p.cardBg.copy(alpha = 0.8f)
+                                                else Color.Transparent
+                                            )
+                                            .padding(horizontal = Space.s6, vertical = Space.s4),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(Space.s4)
+                                    ) {
+                                        KissVectorIcon(icon = KissIcon.MESSAGE_CIRCLE, tint = p.mutedInk, size = IconSize.sm)
+                                        Column(modifier = Modifier.weight(1f)) {
                                             BasicText(
-                                                text = formatCompactTimestamp(sess.updatedAt),
-                                                style = p.uiLabelStyle.copy(color = p.mutedInk, fontSize = 10.sp)
+                                                text = sess.title,
+                                                style = p.uiBodyStyle.copy(fontSize = 12.sp),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
                                             )
+                                            if (sess.updatedAt > 0L) {
+                                                BasicText(
+                                                    text = formatCompactTimestamp(sess.updatedAt),
+                                                    style = p.uiLabelStyle.copy(color = p.mutedInk, fontSize = 10.sp)
+                                                )
+                                            }
                                         }
-                                    }
-                                    if (selected) {
-                                        Row(
-                                            modifier = Modifier.padding(end = Space.s4),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(Space.s2)
-                                        ) {
-                                            SepiaButton(
-                                                text = "✎",
-                                                contentDescription = Strings.axiomCodingRename,
-                                                compact = true,
-                                                style = SepiaButtonStyle.GHOST,
-                                                onClick = { onRenameSession(sess.id) }
-                                            )
-                                            SepiaButton(
-                                                text = "🗑",
-                                                contentDescription = Strings.deleteChat,
-                                                compact = true,
-                                                style = SepiaButtonStyle.GHOST,
-                                                onClick = { onRemoveSession(sess.id) }
-                                            )
+                                        if (selected) {
+                                            Row(
+                                                modifier = Modifier.padding(end = Space.s4),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(Space.s2)
+                                            ) {
+                                                SepiaButton(
+                                                    text = "✎",
+                                                    contentDescription = Strings.axiomCodingRename,
+                                                    compact = true,
+                                                    style = SepiaButtonStyle.GHOST,
+                                                    onClick = { onRenameSession(sess.id) }
+                                                )
+                                                SepiaButton(
+                                                    text = "🗑",
+                                                    contentDescription = Strings.deleteChat,
+                                                    compact = true,
+                                                    style = SepiaButtonStyle.GHOST,
+                                                    onClick = { onRemoveSession(sess.id) }
+                                                )
+                                            }
                                         }
                                     }
                                 }

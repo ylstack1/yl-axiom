@@ -939,8 +939,9 @@ internal class ParchmentAppController(
 
     fun sendUserTurn() {
         // If there's a pending workspace, create a session for it first before sending
+        var newSess: ChatSession? = null
         if (pendingWorkspaceId != null) {
-            val newSess = buildFreshSessionForAssistant(
+            newSess = buildFreshSessionForAssistant(
                 appState = appState,
                 activeProfile = activeProfile,
                 assistant = activeAssistant,
@@ -960,10 +961,12 @@ internal class ParchmentAppController(
             pendingWorkspaceProjectGroupId = null
             pendingWorkspacePath = null
         }
-        if (completeSessionForAction(activeSession) == null) return
+        // Use newSess if just created, otherwise activeSession
+        val effectiveSession = newSess ?: activeSession
+        if (completeSessionForAction(effectiveSession) == null) return
         val rawInput = userPromptInput.trim()
         val prefill = assistantPrefillInput.trim()
-        val sessId = activeSession.id
+        val sessId = effectiveSession.id
         var currentAtts = pendingAttachmentsBySession[sessId].orEmpty()
         if (rawInput.isEmpty() && prefill.isEmpty() && currentAtts.isEmpty()) return
 
@@ -1116,8 +1119,9 @@ internal class ParchmentAppController(
 
     fun sendGuidedDirection() {
         // If there's a pending workspace, create a session for it first before sending
+        var newSess: ChatSession? = null
         if (pendingWorkspaceId != null) {
-            val newSess = buildFreshSessionForAssistant(
+            newSess = buildFreshSessionForAssistant(
                 appState = appState,
                 activeProfile = activeProfile,
                 assistant = activeAssistant,
@@ -1137,10 +1141,12 @@ internal class ParchmentAppController(
             pendingWorkspaceProjectGroupId = null
             pendingWorkspacePath = null
         }
-        if (completeSessionForAction(activeSession) == null) return
+        // Use newSess if just created, otherwise activeSession
+        val effectiveSession = newSess ?: activeSession
+        if (completeSessionForAction(effectiveSession) == null) return
         val direction = userPromptInput.trim()
         val prefill = assistantPrefillInput.trim()
-        val sessId = activeSession.id
+        val sessId = effectiveSession.id
         val atts = pendingAttachmentsBySession[sessId].orEmpty()
         if (direction.isEmpty() && prefill.isEmpty() && atts.isEmpty()) return
         userPromptInput = ""

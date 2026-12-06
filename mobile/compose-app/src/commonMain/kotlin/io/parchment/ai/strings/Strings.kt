@@ -1097,6 +1097,7 @@ internal object Strings {
     val axiomCodingNewWorkspaceCreate = "Create workspace"
     val axiomCodingNewWorkspaceCreating = "Creating..."
     val axiomCodingNewWorkspaceFailed = "Create failed"
+    val axiomCodingWorkspace = "Workspace"
     val axiomCodingSessions = "Sessions"
     val axiomCodingNewSession = "New session"
     val axiomCodingResumeSession = "Resume session"
