@@ -1130,9 +1130,11 @@ fun ParchmentApp(
                                     },
                                     onCreateWorkspaceSession = stableCallback { wsId ->
                                         val ws = axiomWorkspaces.find { it.id == wsId } ?: return@stableCallback
-                                        pendingWorkspaceId = ws.id
-                                        pendingWorkspaceProjectGroupId = ws.projectGroupId
-                                        pendingWorkspacePath = ws.rootPath.takeIf { it.isNotBlank() }
+                                        val newSess = createNewTopicForAssistant(
+                                            assistant = activeAssistant,
+                                            projectGroupId = ws.projectGroupId,
+                                            workspacePath = ws.rootPath.takeIf { it.isNotBlank() }
+                                        )
                                         showSidebar = false
                                     },
                                     onRenameSession = stableCallback { sessId ->

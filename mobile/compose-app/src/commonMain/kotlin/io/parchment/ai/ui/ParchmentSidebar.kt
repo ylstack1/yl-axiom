@@ -174,14 +174,14 @@ internal fun ParchmentSidebar(
             var workspaceCollapse by remember { mutableStateOf<Map<String, Boolean>>(HashMap()) }
             fun isCollapsed(wsId: String): Boolean = workspaceCollapse[wsId] == true
 
-            // Group sessions by workspace
+            // Group sessions by workspace - only exact workspacePath match
             val wsSessionsMap = mutableMapOf<String, MutableList<ChatSession>>()
             val defaultSessions = mutableListOf<ChatSession>()
             sessions.forEach { sess ->
                 val ws = workspaces.find { w ->
                     sess.workspacePath.isNotBlank() && sess.workspacePath == w.rootPath
-                } ?: workspaces.find { w -> sess.projectGroupId == w.projectGroupId }
-                if (ws != null && (sess.workspacePath.isNotBlank() || sess.projectGroupId != null)) {
+                }
+                if (ws != null && sess.workspacePath.isNotBlank()) {
                     (wsSessionsMap[ws.id] ?: mutableListOf<ChatSession>()).add(sess)
                 } else {
                     defaultSessions.add(sess)
