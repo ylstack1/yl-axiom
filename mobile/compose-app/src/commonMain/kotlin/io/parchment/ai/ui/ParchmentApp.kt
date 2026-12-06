@@ -1122,10 +1122,12 @@ fun ParchmentApp(
                                     onCloneGit = stableAction {
                                         showAxiomCloneDialog = true
                                         axiomCloneStatus = null
+                                        showSidebar = false
                                     },
                                     onCreateNewWorkspace = stableAction {
                                         showAxiomNewWorkspace = true
                                         axiomNewWorkspaceStatus = null
+                                        showSidebar = false
                                     },
                                     onCreateWorkspaceSession = stableCallback { wsId ->
                                         val ws = axiomWorkspaces.find { it.id == wsId } ?: return@stableCallback

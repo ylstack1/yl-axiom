@@ -203,7 +203,7 @@ internal fun ParchmentSidebar(
                             val wsSessions = sessions.filter { s ->
                                 s.workspacePath == ws.rootPath || s.projectGroupId == ws.projectGroupId
                             }
-                            val collapsed = remember(ws.id) { isCollapsed(ws.id) }
+                            val collapsed = isCollapsed(ws.id)
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -265,7 +265,7 @@ internal fun ParchmentSidebar(
                                         modifier = Modifier.padding(start = Space.s24)
                                     )
                                 }
-                                if (!collapsed) {
+                                if (!collapsed && wsSessions.isNotEmpty()) {
                                     if (wsSessions.isEmpty()) {
                                         BasicText(
                                             text = Strings.axiomCodingNoSessions,
