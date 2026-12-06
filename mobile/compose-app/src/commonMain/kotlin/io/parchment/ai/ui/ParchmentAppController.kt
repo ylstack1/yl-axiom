@@ -1588,7 +1588,13 @@ internal class ParchmentAppController(
         tabRebalanceTick++
     }
 
-    fun createNewTopicForAssistant(assistant: AssistantAgent, openInNewTab: Boolean = true, projectGroupId: String? = null, workspacePath: String? = null) {
+    fun createNewTopicForAssistant(
+        assistant: AssistantAgent,
+        openInNewTab: Boolean = true,
+        projectGroupId: String? = null,
+        workspacePath: String? = null,
+        forceNew: Boolean = false
+    ) {
         flushPendingDraftForActiveSession()
         // Reuse an open, untouched "New Chat" tab for this assistant instead of adding another blank one.
         // BUT: never reuse an existing tab when creating a session for a specific workspace
@@ -1600,7 +1606,7 @@ internal class ParchmentAppController(
                 s.title == "New Chat" &&
                 s.draftInput.isBlank()
         }
-        if (existingEmptyOpenTab != null && existingEmptyOpenTab.id != activeSession.id && projectGroupId == null && workspacePath == null) {
+        if (existingEmptyOpenTab != null && existingEmptyOpenTab.id != activeSession.id && projectGroupId == null && workspacePath == null && !forceNew) {
             persist(
                 appState.copy(
                     activeAssistantId = assistant.id,

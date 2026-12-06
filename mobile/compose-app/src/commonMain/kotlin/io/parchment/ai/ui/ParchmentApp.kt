@@ -1133,7 +1133,8 @@ fun ParchmentApp(
                                         val newSess = createNewTopicForAssistant(
                                             assistant = activeAssistant,
                                             projectGroupId = ws.projectGroupId,
-                                            workspacePath = ws.rootPath.takeIf { it.isNotBlank() }
+                                            workspacePath = ws.rootPath.takeIf { it.isNotBlank() },
+                                            forceNew = true
                                         )
                                         showSidebar = false
                                     },
