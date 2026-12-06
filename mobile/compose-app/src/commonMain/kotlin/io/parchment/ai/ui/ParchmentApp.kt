@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.sp
 import io.parchment.ai.ParchmentBuildConfig
 import io.parchment.ai.harness.AxiomCodingStore
 import io.parchment.ai.harness.AxiomCodingWorkspaceStore
+import io.parchment.ai.harness.ProjectGroupSummary
 import io.parchment.ai.harness.WorkspaceSummary
 import io.parchment.ai.model.AgentPermissionResolver
 import io.parchment.ai.model.AppStateSnapshot
@@ -84,6 +85,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 
 private const val STARTUP_UPDATE_CHECK_DELAY_MS = 8_000L
 
@@ -470,6 +472,7 @@ fun ParchmentApp(
                 // The three top-level destinations. Chat keeps the existing behaviour as the default.
                 var appMode by remember { mutableStateOf(AppMode.CHAT) }
                 var axiomWorkspaces by remember { mutableStateOf<List<WorkspaceSummary>>(emptyList()) }
+                var axiomProjectGroups by remember { mutableStateOf<List<ProjectGroupSummary>>(emptyList()) }
                 var axiomStorageReady by remember { mutableStateOf(true) }
                 var axiomRefreshTick by remember { mutableStateOf(0) }
                 var axiomNewTaskTitle by remember { mutableStateOf("") }
@@ -481,6 +484,15 @@ fun ParchmentApp(
                 var axiomClonePath by remember { mutableStateOf("") }
                 var axiomCloneStatus by remember { mutableStateOf<String?>(null) }
                 var axiomGitAvailable by remember { mutableStateOf(false) }
+                var showAxiomNewWorkspace by remember { mutableStateOf(false) }
+                var showRenameDialog by remember { mutableStateOf(false) }
+                var pendingRenameSessionId by remember { mutableStateOf<String?>(null) }
+                var pendingRenameCurrentTitle by remember { mutableStateOf("") }
+                var renameInput by remember { mutableStateOf("") }
+                var axiomNewWorkspaceName by remember { mutableStateOf("") }
+                var axiomNewWorkspacePath by remember { mutableStateOf("") }
+                var axiomNewWorkspaceProjectGroup by remember { mutableStateOf("") }
+                var axiomNewWorkspaceStatus by remember { mutableStateOf<String?>(null) }
 
                 // Check git availability when coding mode opens
                 LaunchedEffect(appMode) {
@@ -1104,10 +1116,36 @@ fun ParchmentApp(
                                         isSettingsOpen = true
                                         if (isCompactScreen) showSidebar = false
                                     },
+                                    sessions = appState.sessions,
                                     workspaces = axiomWorkspaces,
+                                    projectGroups = axiomProjectGroups,
                                     onCloneGit = stableAction {
                                         showAxiomCloneDialog = true
                                         axiomCloneStatus = null
+                                    },
+                                    onCreateNewWorkspace = stableAction {
+                                        showAxiomNewWorkspace = true
+                                        axiomNewWorkspaceStatus = null
+                                    },
+                                    onCreateWorkspaceSession = stableCallback { wsId ->
+                                        val ws = axiomWorkspaces.find { it.id == wsId } ?: return@stableCallback
+                                        createNewTopicForAssistant(
+                                            assistant = activeAssistant,
+                                            projectGroupId = ws.projectGroupId,
+                                            workspacePath = ws.rootPath.takeIf { it.isNotBlank() }
+                                        )
+                                        showSidebar = false
+                                    },
+                                    onRenameSession = stableCallback { sessId ->
+                                        // Rename handled via inline dialog - placeholder for now
+                                        val current = appState.sessions.find { it.id == sessId }?.title ?: ""
+                                        pendingRenameSessionId = sessId
+                                        pendingRenameCurrentTitle = current
+                                        showRenameDialog = true
+                                    },
+                                    onRemoveSession = stableCallback { sessId ->
+                                        val title = appState.sessions.find { it.id == sessId }?.title ?: "Session"
+                                        pendingDeleteConfirmation = DeleteConfirmRequest.SingleSession(sessId, title)
                                     },
                                     gitAvailable = axiomGitAvailable
                                 )
@@ -1647,6 +1685,64 @@ fun ParchmentApp(
                                                             axiomCloneName = ""
                                                             axiomClonePath = ""
                                                             axiomCloneStatus = null
+                                                        }
+                                                    )
+                                                }
+                                                if (showAxiomNewWorkspace && appMode == AppMode.CODING) {
+                                                    NewWorkspaceDialog(
+                                                        name = axiomNewWorkspaceName,
+                                                        onNameChange = stableCallback { axiomNewWorkspaceName = it },
+                                                        path = axiomNewWorkspacePath,
+                                                        onPathChange = stableCallback { axiomNewWorkspacePath = it },
+                                                        projectGroup = axiomNewWorkspaceProjectGroup,
+                                                        onProjectGroupChange = stableCallback { axiomNewWorkspaceProjectGroup = it },
+                                                        status = axiomNewWorkspaceStatus,
+                                                        onCreate = stableAction {
+                                                            if (axiomNewWorkspaceName.isBlank() || axiomNewWorkspacePath.isBlank()) {
+                                                                axiomNewWorkspaceStatus = Strings.axiomCodingNewWorkspaceFailed
+                                                                return@stableAction
+                                                            }
+                                                            axiomNewWorkspaceStatus = Strings.axiomCodingNewWorkspaceCreating
+                                                            appProcessScope.launch {
+                                                                val result = withContext(Dispatchers.IO) {
+                                                                    runCatching {
+                                                                        val dir = File(axiomNewWorkspacePath)
+                                                                        if (!dir.exists()) dir.mkdirs()
+                                                                    }
+                                                                }
+                                                                if (result.isSuccess) {
+                                                                    val wsId = "ws-${System.currentTimeMillis()}"
+                                                                    val created = withContext(Dispatchers.IO) {
+                                                                        runCatching {
+                                                                            AxiomCodingWorkspaceStore.createWorkspace(
+                                                                                id = wsId,
+                                                                                name = axiomNewWorkspaceName.trim(),
+                                                                                rootPath = axiomNewWorkspacePath,
+                                                                                projectGroupId = axiomNewWorkspaceProjectGroup.takeIf { it.isNotBlank() }
+                                                                            )
+                                                                        }.getOrNull()
+                                                                    }
+                                                                    if (created != null) {
+                                                                        showAxiomNewWorkspace = false
+                                                                        axiomNewWorkspaceName = ""
+                                                                        axiomNewWorkspacePath = ""
+                                                                        axiomNewWorkspaceProjectGroup = ""
+                                                                        axiomNewWorkspaceStatus = null
+                                                                        axiomRefreshTick++
+                                                                    } else {
+                                                                        axiomNewWorkspaceStatus = Strings.axiomCodingNewWorkspaceFailed
+                                                                    }
+                                                                } else {
+                                                                    axiomNewWorkspaceStatus = Strings.axiomCodingNewWorkspaceFailed
+                                                                }
+                                                            }
+                                                            },
+                                                        onDismiss = stableAction {
+                                                            showAxiomNewWorkspace = false
+                                                            axiomNewWorkspaceName = ""
+                                                            axiomNewWorkspacePath = ""
+                                                            axiomNewWorkspaceProjectGroup = ""
+                                                            axiomNewWorkspaceStatus = null
                                                         }
                                                     )
                                                 }

@@ -115,3 +115,62 @@ internal fun CloneFromGitDialog(
         }
     }
 }
+
+/** Create a new coding workspace (local folder, not cloned from git). */
+@Composable
+internal fun NewWorkspaceDialog(
+    name: String,
+    onNameChange: (String) -> Unit,
+    path: String,
+    onPathChange: (String) -> Unit,
+    projectGroup: String,
+    onProjectGroupChange: (String) -> Unit,
+    status: String?,
+    onCreate: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val body = when {
+        status != null -> status
+        else -> Strings.axiomCodingNewWorkspaceName
+    }
+    ConfirmBackdrop(onDismiss) {
+        SepiaConfirmationCard(
+            title = Strings.axiomCodingNewWorkspace,
+            body = body,
+            options = {
+                SepiaTextField(
+                    value = name,
+                    onValueChange = onNameChange,
+                    label = Strings.axiomCodingNewWorkspaceName,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                SepiaTextField(
+                    value = path,
+                    onValueChange = onPathChange,
+                    label = Strings.axiomCodingNewWorkspacePath,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                SepiaTextField(
+                    value = projectGroup,
+                    onValueChange = onProjectGroupChange,
+                    label = Strings.axiomCodingNewWorkspaceProjectGroup,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        ) {
+            SepiaButton(
+                text = Strings.cancel,
+                compact = true,
+                style = SepiaButtonStyle.OUTLINE,
+                onClick = onDismiss
+            )
+            SepiaButton(
+                text = Strings.axiomCodingNewWorkspaceCreate,
+                compact = true,
+                style = SepiaButtonStyle.PRIMARY,
+                onClick = onCreate,
+                enabled = name.isNotBlank() && path.isNotBlank() && status != Strings.axiomCodingNewWorkspaceCreating
+            )
+        }
+    }
+}

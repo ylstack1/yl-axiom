@@ -637,6 +637,7 @@ data class ChatSession(
     val viewMode: ViewMode = ViewMode.EDITORIAL_TURNS,
     val workspacePath: String = "",
     val workspaceMode: WorkspaceMode = WorkspaceMode.OFF,
+    val projectGroupId: String? = null,
     val permissionOverrides: AgentPermissionOverrides? = null,
     val utilityUsageRecords: List<ApiUsageRecord> = emptyList(),
     val messages: List<MessageNode> = emptyList(),

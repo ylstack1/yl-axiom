@@ -5,7 +5,7 @@ Updated 2026-11-20. AGENTS.md owns rules, rigor, and stable contracts. Finished 
 ## Current status
 
 - Source: YL Axiom v3 toolchain, dependency, code idiom, and CI modernization (Rust 1.100.0 + Cargo lints/cooldown, base64 0.23.1, zip 9.8.1, Kotlin 2.4.21/Compose 1.12.2/AGP 9.3.3/Gradle 9.7.1, CycloneDX 3.6.1, Scorecard v2.6.0, GitHub Actions cache-mode + prebuilt xtask reuse + lead-overhead sharding).
-- Last verified: 2026-12-02: cargo xtask fmt, affected, android-so, cargo build --release -p parchment-desktop, test UiGalleryTest, perf: PASS review, PASS rust (clippy -D warnings, Cargo unused-dep lints deny, 68 workspace + 2 slim android-jni tests), PASS android-so (1.93 MB, 4 PT_LOAD 16 KB aligned), ktlintCheck, debug APK built and installed via adb; commit f764c02 pushed to origin/feat/axiom-coding-engine.
+- Last verified: 2026-12-02: cargo xtask fmt, affected, android-so, cargo build --release -p parchment-desktop, test UiGalleryTest, perf: PASS review, PASS rust (clippy -D warnings, Cargo unused-dep lints deny, 68 workspace + 2 slim android-jni tests), PASS android-so (1.93 MB, 4 PT_LOAD 16 KB aligned), ktlintCheck, debug APK built and installed via adb; commit f764c02 pushed to origin/feat/axiom-coding-engine. U-203 + sidebar enhancements complete: collapsible workspace groups, session list per workspace, plus button per workspace, side-by-side clone/new-workspace buttons, auto session title from first message, session rename/remove, project group display in chat list.
 - Next action: Coding UI - workspace picker sidebar, clone-from-git dialog, coding chat with agent tools (fs, shell, git, skills, instructions), per-workspace persistent chat. Then manual user checks (13.6, 17.1).
 
 ## Open tasks
@@ -22,7 +22,7 @@ Waiting on a measurement:
 - [x] U-201 Sidebar workspace picker - list workspaces grouped by project, active/archived states
 - [x] U-202 Clone-from-git dialog - JGit embedded git with HTTPS credential support (username + PAT/password)
 - [x] U-211 GitHub OAuth device flow - client ID/secret, device code + browser approval, scope recommendations (repo, workflow, read:user, user:email), PAT fallback
-- [ ] U-203 New workspace dialog - name, folder path, project group, skills toggle
+- [x] U-203 New workspace dialog - name, folder path, project group, skills toggle + sidebar enhancements (collapsible groups, session per workspace, rename/remove, side-by-side buttons)
 - [ ] U-204 Coding chat screen - ManuscriptViewport with agent tools, per-workspace persistent context
 - [ ] U-205 System skills library - markdown skills per workspace, load on demand
 - [ ] U-206 Per-workspace instructions - AGENTS.md-style system prompt per workspace

@@ -399,6 +399,8 @@ internal fun buildFreshSessionForAssistant(
     activeProfile: ProviderProfile,
     assistant: AssistantAgent,
     userName: String = Strings.user,
+    projectGroupId: String? = null,
+    workspacePath: String? = null,
     now: Long = PlatformRuntime.currentTimeMillis()
 ): ChatSession {
     val profId = assistant.defaultProfileId.ifBlank {
@@ -441,6 +443,8 @@ internal fun buildFreshSessionForAssistant(
         userName = cleanUser,
         activeCard = card,
         viewMode = appState.preferences.defaultViewMode,
+        projectGroupId = projectGroupId,
+        workspacePath = workspacePath.orEmpty(),
         permissionOverrides = AgentPermissionOverrides(),
         messages = initialMessages
     )

@@ -1070,6 +1070,12 @@ internal class ParchmentAppController(
         assistantPrefillInput = ""
         pendingAttachmentsBySession = pendingAttachmentsBySession - sessId
 
+        // Auto-generate session title from first message if still default
+        if (activeSession.title == Strings.newChat && finalText.isNotBlank()) {
+            val shortTitle = finalText.take(40).trim().ifBlank { Strings.newChat }
+            updateActiveSession { it.copy(title = shortTitle) }
+        }
+
         dispatchPromptItem(
             sessionId = sessId,
             text = finalText,
@@ -1090,6 +1096,13 @@ internal class ParchmentAppController(
         userPromptInput = ""
         assistantPrefillInput = ""
         pendingAttachmentsBySession = pendingAttachmentsBySession - sessId
+
+        // Auto-generate session title from first message if still default
+        if (activeSession.title == Strings.newChat && direction.isNotBlank()) {
+            val shortTitle = direction.take(40).trim().ifBlank { Strings.newChat }
+            updateActiveSession { it.copy(title = shortTitle) }
+        }
+
         dispatchPromptItem(
             sessionId = sessId,
             text = direction,
@@ -1519,7 +1532,7 @@ internal class ParchmentAppController(
         tabRebalanceTick++
     }
 
-    fun createNewTopicForAssistant(assistant: AssistantAgent, openInNewTab: Boolean = true) {
+    fun createNewTopicForAssistant(assistant: AssistantAgent, openInNewTab: Boolean = true, projectGroupId: String? = null, workspacePath: String? = null) {
         flushPendingDraftForActiveSession()
         // Reuse an open, untouched "New Chat" tab for this assistant instead of adding another blank one.
         val existingEmptyOpenTab = appState.sessions.find { s ->
@@ -1530,10 +1543,21 @@ internal class ParchmentAppController(
                 s.draftInput.isBlank()
         }
         if (existingEmptyOpenTab != null && existingEmptyOpenTab.id != activeSession.id) {
+            // Associate the reused empty tab with the workspace if provided
+            var updatedTab = existingEmptyOpenTab
+            if (projectGroupId != null || workspacePath != null) {
+                updatedTab = existingEmptyOpenTab.copy(
+                    projectGroupId = projectGroupId,
+                    workspacePath = workspacePath.orEmpty()
+                )
+            }
             persist(
                 appState.copy(
                     activeAssistantId = assistant.id,
-                    activeSessionId = existingEmptyOpenTab.id
+                    activeSessionId = updatedTab.id,
+                    sessions = appState.sessions.map { s ->
+                        if (s.id == existingEmptyOpenTab.id) updatedTab else s
+                    }
                 ),
                 immediateFlush = true
             )
@@ -1547,7 +1571,9 @@ internal class ParchmentAppController(
             appState = appState,
             activeProfile = activeProfile,
             assistant = assistant,
-            userName = activeSession.userName
+            userName = activeSession.userName,
+            projectGroupId = projectGroupId,
+            workspacePath = workspacePath
         )
         val updatedTabs = if (openInNewTab) {
             (openTabIds + newSess.id).distinct()
