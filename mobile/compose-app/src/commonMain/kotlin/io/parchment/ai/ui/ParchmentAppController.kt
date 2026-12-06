@@ -127,6 +127,12 @@ internal class ParchmentAppController(
 
     var showMobileTabSwitcher by mutableStateOf(false)
 
+    // Pending workspace: set when user clicks + on a workspace card.
+    // Session is created only when the first message is sent.
+    var pendingWorkspaceId by mutableStateOf<String?>(null)
+    var pendingWorkspaceProjectGroupId by mutableStateOf<String?>(null)
+    var pendingWorkspacePath by mutableStateOf<String?>(null)
+
     var tabRebalanceTick by mutableStateOf(0)
 
     var bannerNotification by processState.notice
@@ -932,6 +938,28 @@ internal class ParchmentAppController(
     }
 
     fun sendUserTurn() {
+        // If there's a pending workspace, create a session for it first before sending
+        if (pendingWorkspaceId != null) {
+            val newSess = buildFreshSessionForAssistant(
+                appState = appState,
+                activeProfile = activeProfile,
+                assistant = activeAssistant,
+                userName = activeSession.userName,
+                projectGroupId = pendingWorkspaceProjectGroupId,
+                workspacePath = pendingWorkspacePath
+            )
+            persist(
+                appState.copy(
+                    activeAssistantId = activeAssistant.id,
+                    sessions = listOf(newSess) + appState.sessions,
+                    activeSessionId = newSess.id,
+                ),
+                immediateFlush = true
+            )
+            pendingWorkspaceId = null
+            pendingWorkspaceProjectGroupId = null
+            pendingWorkspacePath = null
+        }
         if (completeSessionForAction(activeSession) == null) return
         val rawInput = userPromptInput.trim()
         val prefill = assistantPrefillInput.trim()
@@ -1087,6 +1115,28 @@ internal class ParchmentAppController(
     }
 
     fun sendGuidedDirection() {
+        // If there's a pending workspace, create a session for it first before sending
+        if (pendingWorkspaceId != null) {
+            val newSess = buildFreshSessionForAssistant(
+                appState = appState,
+                activeProfile = activeProfile,
+                assistant = activeAssistant,
+                userName = activeSession.userName,
+                projectGroupId = pendingWorkspaceProjectGroupId,
+                workspacePath = pendingWorkspacePath
+            )
+            persist(
+                appState.copy(
+                    activeAssistantId = activeAssistant.id,
+                    sessions = listOf(newSess) + appState.sessions,
+                    activeSessionId = newSess.id,
+                ),
+                immediateFlush = true
+            )
+            pendingWorkspaceId = null
+            pendingWorkspaceProjectGroupId = null
+            pendingWorkspacePath = null
+        }
         if (completeSessionForAction(activeSession) == null) return
         val direction = userPromptInput.trim()
         val prefill = assistantPrefillInput.trim()

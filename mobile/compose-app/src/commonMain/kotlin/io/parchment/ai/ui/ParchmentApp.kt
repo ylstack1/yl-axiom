@@ -493,7 +493,6 @@ fun ParchmentApp(
                 var axiomNewWorkspacePath by remember { mutableStateOf("") }
                 var axiomNewWorkspaceProjectGroup by remember { mutableStateOf("") }
                 var axiomNewWorkspaceStatus by remember { mutableStateOf<String?>(null) }
-
                 // Check git availability when coding mode opens
                 LaunchedEffect(appMode) {
                     if (appMode == AppMode.CODING) {
@@ -1131,11 +1130,9 @@ fun ParchmentApp(
                                     },
                                     onCreateWorkspaceSession = stableCallback { wsId ->
                                         val ws = axiomWorkspaces.find { it.id == wsId } ?: return@stableCallback
-                                        createNewTopicForAssistant(
-                                            assistant = activeAssistant,
-                                            projectGroupId = ws.projectGroupId,
-                                            workspacePath = ws.rootPath.takeIf { it.isNotBlank() }
-                                        )
+                                        pendingWorkspaceId = ws.id
+                                        pendingWorkspaceProjectGroupId = ws.projectGroupId
+                                        pendingWorkspacePath = ws.rootPath.takeIf { it.isNotBlank() }
                                         showSidebar = false
                                     },
                                     onRenameSession = stableCallback { sessId ->
